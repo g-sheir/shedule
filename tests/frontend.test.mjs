@@ -1,3 +1,4 @@
+import {makeLibrary,validLibrary} from '../client/library.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -21,11 +22,11 @@ test('UI waits for server writes, restores photos, filters imports and refuses o
   return result;
  };
  const ctx=vm.createContext({
-  document:{querySelector:node,addEventListener(k,f){events[k]=f}},request,
+  makeLibrary,validLibrary,document:{querySelector:node,addEventListener(k,f){events[k]=f}},request,
   window:{scrollTo(){},addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},
   crypto,FormData:function(){return Object.entries(ctx.fields)}
  });
- const src=readFileSync('client/app.js','utf8').replace(/^import .*?;\n/,'');
+ const src=readFileSync('client/app.js','utf8').replace(/^import .*?;\n/gm,'');
  const run=s=>vm.runInContext(s,ctx);
  await run(src);
  const click=dataset=>events.click({target:{closest:()=>({dataset})}});

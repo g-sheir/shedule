@@ -1,7 +1,9 @@
+import {makeLibrary,validLibrary} from './library.js';
 import {request,readLegacy,downloadBackup} from './cloud.js';
 'use strict';
 const $=s=>document.querySelector(s), main=$('main'), sheet=$('dialog');
 const paths={
+books:'<rect x="2" y="4" width="5" height="16" rx="1"/><rect x="7" y="3" width="5" height="17" rx="1"/><path d="m13 6 4-1 5 14-4 1zM3 8h3m2 7h3"/>',
 home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
 book:'<path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/>',
 plan:'<rect x="4" y="5" width="16" height="17" rx="3"/><rect x="8" y="2" width="8" height="5" rx="2" fill="white"/><path d="m8 14 3 3 5-6"/>',
@@ -27,8 +29,9 @@ function age(s){
  let days=Math.round((d-b)/86400000);
  return (m>0?((m>=12?Math.floor(m/12)+'岁':'')+(m%12?m%12+'个月':'')):(days?days+'天':'出生第一天'))+'　·　已陪伴 <b>'+days.toLocaleString('zh-CN')+'</b> 天'
 }
-const types={growth:'成长记录',plan:'家庭计划',outing:'周末打卡'},pages={home:'家庭首页',...types},icons={home:'home',growth:'book',plan:'plan',outing:'pin'},tags=['成长瞬间','第一次','童言童语','身高体重','亲子时光','小小作品'];
+const types={growth:'成长记录',plan:'家庭计划',outing:'周末打卡'},pages={home:'家庭首页',growth:types.growth,plan:types.plan,library:'绘本馆',outing:types.outing},icons={library:'books',home:'home',growth:'book',plan:'plan',outing:'pin'},tags=['成长瞬间','第一次','童言童语','身高体重','亲子时光','小小作品'];
 let state,page='home',filter='all',query='',category='',start=week(today()),toastTimer,draft,pending,busy=false;
+const library=makeLibrary({getState:()=>state,icon,esc,field,actions,modal,confirmUI,save,error,today,shift,week,id,render});
 let loading=0,network='正在读取云端数据…';
 function status(msg){
  network=msg;
@@ -41,6 +44,7 @@ async function init(silent=false){
  try{
   const current=await request('diary');
   if(ticket!==loading||busy||sheet.open)return;
+  current.books??=[];current.readings??=[];
   const changed=JSON.stringify(current)!==JSON.stringify(state);
   state=current;
   if(page==='home')start=week(today());
@@ -65,13 +69,22 @@ async function save(path,data,message,after,method='PUT'){
  try{
   const result=await request(path,method,data);
   if(path==='profile')state.child=result;
+  else if(path==='readings')state.readings.push(...result.readings);
+  else if(path.startsWith('books/')||path.startsWith('readings/')){
+    const key=path.split('/')[0],collection=state[key];
+    if(method==='DELETE'){
+      state[key]=collection.filter(x=>x.id!==result.deleted);
+      if(key==='books')state.readings=state.readings.filter(x=>x.bookId!==result.deleted);
+    }else if(collection.some(x=>x.id===result.id))state[key]=collection.map(x=>x.id===result.id?result:x);
+    else collection.unshift(result);
+  }
   else if(method==='DELETE')state.items=state.items.filter(x=>x.id!==result.deleted);
   else if(state.items.some(x=>x.id===result.id))state.items=state.items.map(x=>x.id===result.id?result:x);
   else state.items.unshift(result);
   pending=null;
   if(sheet.open)sheet.close();
   status('云端已同步');
-  after?.();render();toast(message);
+  after?.();render();if(!sheet.open)toast(typeof message==='function'?message(result):message);
  }catch(e){
   waitForServer(false);
   status('同步未确认，请刷新核对');
@@ -84,9 +97,9 @@ async function save(path,data,message,after,method='PUT'){
 }
 function toast(msg){clearTimeout(toastTimer);$('#toast').textContent=msg;toastTimer=setTimeout(()=>$('#toast').textContent='',2600)}
 function error(msg){if(sheet.open){$('.error').textContent=msg;$('.error').scrollIntoView({block:'nearest'})}else toast(msg)}
-function nav(p){page=p;filter='all';query=category='';start=week(today());render();window.scrollTo(0,0)}
+function nav(p){if(p==='library')library.reset();page=p;filter='all';query=category='';start=week(today());render();window.scrollTo(0,0)}
 const sorted=()=>state.items.filter(x=>x.type!=='plan').sort((a,b)=>b.date.localeCompare(a.date));
-const plans=()=>state.items.filter(x=>x.type==='plan'&&x.date>=start&&x.date<=shift(start,6)).sort((a,b)=>a.date.localeCompare(b.date));
+const plans=()=>[...state.items,...library.tasks()].filter(x=>x.type==='plan'&&x.date>=start&&x.date<=shift(start,6)).sort((a,b)=>(a.date+(a.time??'')).localeCompare(b.date+(b.time??'')));
 const get=i=>state.items.find(x=>x.id===i);
 function tag(x){return `<span class="tag">${icon(x.type==='growth'?'leaf':'pin')}${x.type==='growth'?esc(x.tag):'周末打卡'}</span>`}
 function photo(v,cls='thumbnail',count=1){
@@ -108,7 +121,7 @@ const add=(type,text)=>`<button class="primary" data-act="new" data-kind="${type
 function planContent(){
  let arr=plans(),cnt=arr.filter(x=>x.done).length,pct=arr.length?Math.round(cnt/arr.length*100):0;
  return `<div class="progressText"><span>已完成 <strong>${cnt}</strong> / ${arr.length} 项</span><strong>${pct}%</strong></div><div class="meter"><span style="width:${pct}%"></span></div>
- ${arr.map(x=>`<div class="task ${x.done?'done':''}"><button class="check" role="checkbox" aria-checked="${!!x.done}" aria-label="${esc(x.title)}" data-check="${x.id}">${icon('check')}</button><button class="taskText" data-open="${x.id}"><span>${esc(x.title)}</span><time>${dayName(x.date)}${page==='plan'?' · '+md(x.date):''}</time></button></div>`).join('')||'<div class="empty">这周还没有安排</div>'}
+ ${arr.map(x=>x.reading?library.task(x):`<div class="task ${x.done?'done':''}"><button class="check" role="checkbox" aria-checked="${!!x.done}" aria-label="${esc(x.title)}" data-check="${x.id}">${icon('check')}</button><button class="taskText" data-open="${x.id}"><span>${esc(x.title)}</span><time>${dayName(x.date)}${page==='plan'?' · '+md(x.date):''}</time></button></div>`).join('')||'<div class="empty">这周还没有安排</div>'}
  <button class="addPlan" data-act="new" data-kind="plan">${icon('plus')}添加计划</button>`
 }
 function home(){
@@ -118,7 +131,7 @@ function home(){
  <p>${c.birth?age(c.birth):'把一家人的小事，慢慢记下来。'}</p>${add('growth','记一笔')}</div></section>
  <div class="grid"><section class="panel"><div class="line"><h2 class="heading">${icon('book')}最近记录</h2><div class="tabs">${['all','growth','outing'].map(k=>`<button data-filter="${k}" class="${filter===k?'on':''}">${types[k]||'全部'}</button>`).join('')}</div></div>
  ${list(records.slice(0,5))}${records.length>5?'<button class="soft wide" data-act="history">查看全部记录</button>':''}</section>
- <div class="side"><section class="panel"><div class="line"><h2 class="heading orange">${icon('plan')}本周家庭计划</h2><button class="more" data-go="plan">查看全部</button></div>${planContent()}</section>
+ <div class="side">${library.todayCard()}<section class="panel"><div class="line"><h2 class="heading orange">${icon('plan')}本周家庭计划</h2><button class="more" data-go="plan">查看全部</button></div>${planContent()}</section>
  <section class="panel"><div class="line"><h2 class="heading">${icon('map')}周末足迹</h2><button class="more" data-go="outing">查看全部</button></div><p class="sub">已打卡 ${out.length} 次，去过 ${new Set(out.map(x=>x.place)).size} 个地方</p>
  ${out.slice(0,2).map(x=>`<button class="footprint" data-open="${x.id}">${x.photos.length?photo(x.photos[0],'mini'):icon('pin')}<div><b>${esc(x.place)}</b><span class="meta">${long(x.date)}</span></div></button>`).join('')}<button class="addPlan" data-act="new" data-kind="outing">${icon('pin')}添加打卡</button></section></div></div>`
 }
@@ -130,9 +143,10 @@ function section(){
  `<div class="line filters"><input type="search" id="query" aria-label="搜索记录" placeholder="搜索标题、内容或日期" value="${esc(query)}"><select id="category" aria-label="筛选"><option value="">全部${page==='outing'?'地点':'分类'}</option>${opts.map(k=>`<option value="${esc(k)}" ${category===k?'selected':''}>${esc(page==='history'?types[k]:k)}</option>`).join('')}</select></div><div id="results">${results()}</div>`}</section></div>`
 }
 function render(){
- $('nav').innerHTML=Object.entries(pages).map(([k,v])=>`<button data-go="${k}" class="${page===k?'on':''}">${icon(icons[k])}${v}</button>`).join('');
+ $('nav').innerHTML=Object.entries(pages).map(([k,v])=>`<button data-go="${k}" class="${page===k?'on':''}" ${page===k?'aria-current="page"':''}>${icon(icons[k])}<span>${v}</span></button>`).join('');
  $('#family').textContent=state.child.name+'的家';$('.family i').innerHTML=icon('down');
- main.innerHTML=(page==='home'?home():section())+`<div class="footer"><span id="status">${esc(network)}</span><button data-act="retry">刷新</button><button data-act="settings">家庭设置与迁移</button></div>`;
+ main.innerHTML=(page==='home'?home():page==='library'?library.page():section())+`<div class="footer"><span id="status">${esc(network)}</span><button data-act="retry">刷新</button><button data-act="settings">家庭设置与迁移</button></div>`;
+ if(page==='library')library.bind();
  if($('#query')){$('#query').oninput=e=>{query=e.target.value;$('#results').innerHTML=results()};$('#category').onchange=e=>{category=e.target.value;$('#results').innerHTML=results()}}
 }
 function modal(title,content,submit){
@@ -211,16 +225,18 @@ function settings(){
 }
 function valid(d){
  const date=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&fmt(dt(s))===s;
- return d?.version===1&&typeof d.child?.name==='string'&&d.child.name.length<=10&&(!d.child.birth||date(d.child.birth))&&Array.isArray(d.items)&&d.items.every(r=>r&&typeof r.id==='string'&&/^[a-zA-Z0-9-]+$/.test(r.id)&&Object.hasOwn(types,r.type)&&date(r.date)&&['title','body','place','tag'].every(k=>typeof r[k]==='string')&&Array.isArray(r.photos)&&r.photos.length<=6&&r.photos.every(v=>[0,1,2].includes(v)||typeof v==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(v)))&&new Set(d.items.map(r=>r.id)).size===d.items.length
+ return d?.version===1&&validLibrary(d)&&typeof d.child?.name==='string'&&d.child.name.length<=10&&(!d.child.birth||date(d.child.birth))&&Array.isArray(d.items)&&d.items.every(r=>r&&typeof r.id==='string'&&/^[a-zA-Z0-9-]+$/.test(r.id)&&Object.hasOwn(types,r.type)&&date(r.date)&&['title','body','place','tag'].every(k=>typeof r[k]==='string')&&Array.isArray(r.photos)&&r.photos.length<=6&&r.photos.every(v=>[0,1,2].includes(v)||typeof v==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(v)))&&new Set(d.items.map(r=>r.id)).size===d.items.length
 }
 function prepareImport(data){
  if(!data)return error('这台设备上没有旧版数据。如已导出备份，请选择从备份导入。');
  if(!valid({...data,version:data.version??1}))return error('无法读取，请使用小芽时光导出的备份。');
  const items=data.items.filter(x=>!x.demo&&!get(x.id));
  const child=(!data.child.demo&&!state.child.rev)?data.child:null;
- if(!child&&!items.length)return error('没有待导入的资料。示例和已有记录会自动跳过。');
- pending={items,child};
- confirmUI('导入到私人云端','即将上传 '+items.length+' 条记录及关联照片'+(child?'，并导入孩子资料':'')+'。保留云端已有内容。旧版原件不会自动删除。','restore','确认导入');
+ const books=(data.books||[]).filter(b=>!state.books.some(x=>x.id===b.id));
+ const readings=(data.readings||[]).filter(r=>!state.readings.some(x=>x.id===r.id));
+ if(!child&&!items.length&&!books.length&&!readings.length)return error('没有待导入的资料。示例和已有记录会自动跳过。');
+ pending={items,child,books,readings};
+ confirmUI('导入到私人云端','即将上传 '+items.length+' 条记录及关联照片、'+books.length+' 本绘本、'+readings.length+' 次讲读'+(child?'，并导入孩子资料':'')+'。保留云端已有内容。旧版原件不会自动删除。','restore','确认导入');
 }
 async function restore(){
  const data=pending;
@@ -228,8 +244,17 @@ async function restore(){
  let count=0;
  try{
   if(data.child)await request('profile','PUT',{name:data.child.name,birth:data.child.birth,rev:null});
+  for(const b of data.books){
+   await request('books/'+b.id,'PUT',{...b,rev:null});
+   count++;
+  }
+  for(let i=0;i<data.readings.length;i+=31){
+   const result=await request('readings','PUT',{sessions:data.readings.slice(i,i+31)});
+   count+=result.readings.length;
+  }
+  let importedItems=0;
   for(const item of data.items){
-   $('.error').textContent='正在导入 '+(count+1)+' / '+data.items.length;
+   $('.error').textContent='正在导入 '+(++importedItems)+' / '+data.items.length;
    await request('entries/'+item.id,'PUT',{...item,rev:null,done:!!item.done});
    count++;
   }
@@ -253,6 +278,7 @@ document.addEventListener('click',async e=>{
  if(!state)return;
 
  if(a.go)return nav(a.go);
+ if(a.act==='libraryDelete'||['shelf','library','arrange','book','editbook','preset','session','readcheck','dropbook','dropread'].some(k=>a[k]!==undefined))return library.click(a);
  if(a.filter){filter=a.filter;render();return}
  if(a.week){start=+a.week?shift(start,+a.week):week(today());render();return}
  if(a.open)return show(get(a.open));
@@ -278,7 +304,7 @@ document.addEventListener('click',async e=>{
 });
 sheet.addEventListener('click',e=>{if(e.target===sheet&&!busy)sheet.close()});
 sheet.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
-sheet.addEventListener('close',()=>{draft=pending=null;sheet.replaceChildren()});
+sheet.addEventListener('close',()=>{if(!sheet.open){draft=pending=null;sheet.replaceChildren()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)init(true)});
 window.addEventListener('online',()=>init(true));
 window.addEventListener('pageshow',e=>{if(e.persisted)init()});
