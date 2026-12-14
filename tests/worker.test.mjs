@@ -116,3 +116,38 @@ test('browser client uses no-store requests and surfaces conflict errors',async 
  await request('entries/test','DELETE',{rev:saved.rev});
  assert.equal((await request('diary')).items.length,0);
 });
+
+test('book rotation is atomic, scoped by owner and safe to retry',async()=>{
+  const {api}=setup();
+  const put=async(path,data,user='a')=>api('/api/'+path,user,'PUT',data);
+  const diary=async(user='a')=>(await api('/api/diary',user)).json();
+  const book=await (await put('books/sun',{title:'小太阳',author:'小月亮'})).json();
+  const other=await (await put('books/sun',{title:'另一个家庭'},'b')).json();
+  const slot={id:'one',bookId:'sun',date:'2026-12-14',time:'20:00',done:false};
+  const sessions=[slot,{...slot,id:'two',bookId:'moon',date:'2026-12-15'}];
+  assert.equal((await put('readings',{sessions})).status,409);
+  assert.equal((await diary()).readings.length,0);
+  assert.equal((await put('books/moon',{title:'弯月亮'})).status,201);
+  assert.equal((await put('readings',{sessions},'b')).status,409);
+  assert.equal((await put('readings',{sessions:[{...slot,time:'25:00'}]})).status,400);
+  assert.equal((await put('readings',{sessions:Array(32).fill(slot)})).status,400);
+  const batch=await (await put('readings',{sessions})).json();
+  assert.equal(batch.readings.length,2);
+  assert.equal((await (await put('readings',{sessions})).json()).skipped,2);
+  assert.equal((await (await put('readings',{sessions:[{...slot,id:'extra'}]})).json()).skipped,1);
+  const task=batch.readings.find(x=>x.id==='one');
+  assert.equal((await put('readings/one',{...task,done:true},'b')).status,409);
+  assert.equal((await put('readings/one',{...task,done:true,note:'喜欢结尾'})).status,200);
+  assert.equal((await put('readings/one',task)).status,409);
+  assert.equal((await diary()).readings[0].note,'喜欢结尾');
+  assert.equal((await diary('b')).readings.length,0);
+  assert.equal((await put('books/sun',{...other,title:'改名'})).status,409);
+  const revised=await (await put('books/sun',{...book,title:'太阳'})).json();
+  assert.equal(revised.title,'太阳');
+  assert.equal((await api('/api/books/sun','a','DELETE',book)).status,409);
+  assert.equal((await api('/api/books/sun','a','DELETE',revised)).status,200);
+  assert.equal((await diary()).readings.length,1);
+  assert.equal((await diary('b')).books.length,1);
+  assert.equal((await api('/api/readings/two','a','DELETE',(await diary()).readings[0])).status,200);
+  assert.equal((await diary()).readings.length,0);
+});
