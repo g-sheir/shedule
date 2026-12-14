@@ -59,7 +59,13 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await tap('dialog [data-act=close]');
  await tap('nav [data-go=library]');
  await sweep('emptyShelf');
- for(const title of ['小熊的月亮','一本非常非常长的书名'.repeat(5)]){
+ await tap('[data-library=schedule]');
+ await loc('[name=title]').fill('小熊的月亮');
+ await tap('dialog .actions .primary');
+ await loc('#preview').waitFor();
+ await tap('dialog [data-act=close]');
+ await closed();
+ for(const title of ['一本非常非常长的书名'.repeat(5)]){
    await tap('[data-library=new]');
    await loc('[name=title]').fill(title);
    await loc('[name=author]').fill('妈妈');
@@ -69,6 +75,10 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await sweep('shelf');
  await tap('[data-library=schedule]');
  await loc('.bookChoices input').nth(1).check();
+ await tap('[data-preset="0"]');
+ await loc('#preview').getByText('预计共读 1 次').waitFor();
+ await tap('[data-preset="3"]');
+ await loc('#preview').getByText('预计共读 2 次').waitFor();
  await tap('[data-preset="1"]');
  await loc('#preview').getByText('预计共读 7 次').waitFor();
  await sweep('schedule');
@@ -90,6 +100,14 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await check('reduced height');
  await save();
  await page.setViewportSize({width:390,height:844});
+ await tap('nav [data-go=library]');
+ await tap('[data-shelf=history]');
+ await page.getByText('想再讲一遍。').waitFor();
+ await tap('[data-session]');
+ await loc('[name=time]').fill('18:15');
+ await save();
+ await loc('.agendaItem time').getByText(/18:15/).waitFor();
+ await page.reload();
  await tap('nav [data-go=library]');
  await tap('[data-shelf=history]');
  await page.getByText('想再讲一遍。').waitFor();

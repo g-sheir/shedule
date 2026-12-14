@@ -36,8 +36,8 @@ const coverArt=[
  '<path d="M17 63Q58 46 56 23M87 65Q70 38 73 23" stroke="#427664" stroke-width="4" fill="none"/><g fill="#fff7df"><circle cx="56" cy="17" r="11"/><circle cx="46" cy="30" r="10"/><circle cx="65" cy="30" r="11"/><circle cx="56" cy="38" r="9"/></g><circle cx="56" cy="28" r="7" fill="#f2ae48"/><path d="M73 31Q55 28 68 8L75 16 87 8Q97 26 73 31" fill="#e8693e"/><path d="M0 64Q43 49 120 57V69H0" fill="#77a275"/>',
  '<circle cx="84" cy="18" r="11" fill="#ffd876"/><path d="M57 6L30 38H57M61 13V38H80" fill="#fffaf0"/><path d="M27 41H87L78 53H40Z" fill="#d96a42"/><path d="M0 53Q18 44 36 53T72 53T120 54V68H0" fill="#4689ac"/>'
 ];
-function illustration(id){
-  const n=Array.from(id).reduce((sum,c)=>sum+c.charCodeAt(0),0)%4;
+function illustration(index){
+  const n=index%coverArt.length;
   return `<span class="cover cover-${n}"><svg viewBox="0 0 120 66" aria-hidden="true" preserveAspectRatio="xMidYMax slice">${coverArt[n]}</svg></span>`;
 }
 
@@ -45,6 +45,7 @@ export function makeLibrary({getState,icon,esc,field,actions,modal,confirmUI,sav
   const books=()=>getState().books;
   const readings=()=>getState().readings;
   const findBook=key=>books().find(b=>b.id===key);
+  const cover=b=>illustration(books().length-1-books().indexOf(b));
   const findSession=key=>readings().find(r=>r.id===key);
   const forBook=key=>readings().filter(r=>r.bookId===key).sort(byTime);
   let tab='shelf',term='',deletion,selected,preview;
@@ -75,7 +76,7 @@ export function makeLibrary({getState,icon,esc,field,actions,modal,confirmUI,sav
     if(!matches.length)return '<div class="empty">没有找到这本绘本</div>';
     return `<div class="shelf">${matches.map(b=>{
       const list=forBook(b.id),total=list.filter(r=>r.done).length,next=list.find(r=>!r.done);
-      return `<button class="bookCard" data-book="${b.id}">${illustration(b.id)}
+      return `<button class="bookCard" data-book="${b.id}">${cover(b)}
       <strong>${esc(b.title)}</strong><span class="bookAuthor">${esc(b.author||'作者未填写')}</span>
       <span class="bookCount">${total?'已讲 '+total+' 次':'未讲过'}${next?' · '+shortDay(next.date):''}</span></button>`;
     }).join('')}</div>`;
@@ -101,7 +102,7 @@ export function makeLibrary({getState,icon,esc,field,actions,modal,confirmUI,sav
       </section>
       <section class="panel">
        <div class="tabs libraryTabs">${Object.entries({shelf:'我的书架',upcoming:'待讲计划',history:'已讲记录'}).map(([k,v])=>`<button aria-pressed="${tab===k}" class="${tab===k?'on':''}" data-shelf="${k}">${v}</button>`).join('')}</div>
-       ${!hasBooks?`<div class="empty newShelf"><div class="miniShelf">${['a','b','c'].map(illustration).join('')}</div><b>把第一本绘本放上书架</b><p class="note">选好故事，就可以安排每天的共读时间。</p><button class="soft" data-library="new">添加第一本绘本</button></div>`:
+       ${!hasBooks?`<div class="empty newShelf"><div class="miniShelf">${[0,1,3].map(illustration).join('')}</div><b>把第一本绘本放上书架</b><p class="note">选好故事，就可以安排每天的共读时间。</p><button class="soft" data-library="new">添加第一本绘本</button></div>`:
        tab==='shelf'?`<input id="bookSearch" type="search" autocomplete="off" aria-label="搜索绘本" placeholder="搜索书名或作者" value="${esc(term)}"><div id="shelf">${shelf()}</div>`:agenda()}
       </section></div>`;
   }
@@ -126,7 +127,7 @@ export function makeLibrary({getState,icon,esc,field,actions,modal,confirmUI,sav
   }
   function detail(b){
     const list=forBook(b.id),done=list.filter(r=>r.done),pending=list.filter(r=>!r.done);
-    modal('绘本详情',`<div class="bookDetail">${illustration(b.id)}<div><h3>${esc(b.title)}</h3>
+    modal('绘本详情',`<div class="bookDetail">${cover(b)}<div><h3>${esc(b.title)}</h3>
       <p class="note">${esc(b.author)}</p><span class="tag">已讲 ${done.length} 次</span></div></div>
       ${b.note?'<p class="bodyText">'+esc(b.note)+'</p>':''}
       <button class="primary wide" data-arrange="${b.id}">${icon('calendar')}安排这本书</button>
@@ -156,7 +157,16 @@ export function makeLibrary({getState,icon,esc,field,actions,modal,confirmUI,sav
       ${field('每天讲读时间','time','20:00','type="time" required')}
       <aside id="preview" aria-live="polite"></aside>${actions('生成计划')}`,submitSchedule);
     const form=document.querySelector('form');
-    form.oninput=updatePreview;
+    let previous=day;
+    form.oninput=e=>{
+      if(e.target.name==='first' && e.target.value){
+        const last=form.elements.last;
+        const duration=Math.round((asDate(last.value)-asDate(previous))/86400000);
+        previous=e.target.value;
+        if(duration>=0&&duration<=30)last.value=shift(previous,duration);
+      }
+      updatePreview();
+    };
     form.onchange=updatePreview;
     updatePreview();
   }

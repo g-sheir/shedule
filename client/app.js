@@ -33,7 +33,7 @@ const shortNames={home:'首页',growth:'成长',plan:'计划',library:'绘本',o
 const types={growth:'成长记录',plan:'家庭计划',outing:'周末打卡'},pages={home:'家庭首页',growth:types.growth,plan:types.plan,library:'绘本馆',outing:types.outing},icons={library:'books',home:'home',growth:'book',plan:'plan',outing:'pin'},tags=['成长瞬间','第一次','童言童语','身高体重','亲子时光','小小作品'];
 let state,page='home',filter='all',query='',category='',start=week(today()),toastTimer,draft,pending,busy=false;
 const library=makeLibrary({getState:()=>state,icon,esc,field,actions,modal,confirmUI,save,error,today,shift,week,id,render});
-let loading=0,network='正在读取云端数据…';
+let lastDay=today(),loading=0,network='正在读取云端数据…';
 function status(msg){
  network=msg;
  if($('#status'))$('#status').textContent=msg;
@@ -46,7 +46,9 @@ async function init(silent=false){
   const current=await request('diary');
   if(ticket!==loading||busy||sheet.open)return;
   current.books??=[];current.readings??=[];
-  const changed=JSON.stringify(current)!==JSON.stringify(state);
+  const changed=lastDay!==today()||JSON.stringify(current)!==JSON.stringify(state);
+  if(lastDay!==today() && start===week(lastDay))start=week(today());
+  lastDay=today();
   state=current;
   if(page==='home')start=week(today());
   status('云端已同步');
@@ -140,7 +142,7 @@ function results(){return list(sorted().filter(x=>(page==='history'||x.type===pa
 function section(){
  const isPlan=page==='plan',arr=sorted().filter(x=>page==='history'||x.type===page),places=[...new Set(arr.map(x=>x.place))],opts=page==='growth'?tags:page==='history'?['growth','outing']:places;
  return `<div class="page"><div class="line"><div><h1>${types[page]||'全部记录'}</h1><p class="sub">${isPlan?'和家人一起，把计划变成回忆':page==='outing'?'打卡 '+arr.length+' 次 · '+places.length+' 个地点':'共 '+arr.length+' 条记录'}</p></div>${add(page==='history'?'growth':page,page==='outing'?'去打卡':isPlan?'新建计划':'记一笔')}</div>
- <section class="panel">${isPlan?`<div class="line"><div class="dateControl"><button class="icon" data-week="-7" aria-label="上一周">${icon('prev')}</button><b>${start.slice(0,4)}年${md(start)} – ${md(shift(start,6))}</b><button class="icon" data-week="7" aria-label="下一周">${icon('next')}</button></div><button class="soft" data-week="0">本周</button></div>${planContent()}`:
+ <section class="panel">${isPlan?`<div class="line"><div class="dateControl"><button class="icon" data-week="-7" aria-label="上一周">${icon('prev')}</button><b><span>${start.slice(0,4)}年</span><span>${md(start)} – ${md(shift(start,6))}</span></b><button class="icon" data-week="7" aria-label="下一周">${icon('next')}</button></div><button class="soft" data-week="0">本周</button></div>${planContent()}`:
  `<div class="line filters"><input type="search" autocomplete="off" enterkeyhint="search" id="query" aria-label="搜索记录" placeholder="搜索标题、内容或日期" value="${esc(query)}"><select id="category" aria-label="筛选"><option value="">全部${page==='outing'?'地点':'分类'}</option>${opts.map(k=>`<option value="${esc(k)}" ${category===k?'selected':''}>${esc(page==='history'?types[k]:k)}</option>`).join('')}</select></div><div id="results">${results()}</div>`}</section></div>`
 }
 function render(){

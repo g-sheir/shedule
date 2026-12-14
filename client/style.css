@@ -297,3 +297,11 @@ input[type=checkbox] {width:20px;height:20px;flex:none;padding:0;accent-color:va
   .bar nav {gap:2px}
   .bar nav button {padding-inline:8px;gap:5px}
 }
+@media (max-width:560px) {
+  .dateControl b {max-width:none}
+  .dateControl b span {display:block}
+  .dateControl b span:first-child {font-size:.81rem;color:#657368;font-weight:500}
+  .dateControl b span:last-child {font-size:clamp(.75rem,3.6vw,.91rem)}
+  .readingTask .taskText span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .todayBooks .taskText {min-width:0}
+}
