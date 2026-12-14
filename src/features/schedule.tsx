@@ -15,6 +15,7 @@ function check<T>(values: T[], value: T) {
 export function Schedule({ bookId }: { bookId?: string }) {
   const {
     data: { books },
+    byBook,
     save,
     error,
     setShelf,
@@ -122,8 +123,7 @@ export function Schedule({ bookId }: { bookId?: string }) {
             <div className="previewList">
               {slots.map((r) => (
                 <div key={r.date}>
-                  {shortDay(r.date)} {weekday(r.date)} · 《
-                  {books.find((b) => b.id === r.bookId)?.title}》
+                  {shortDay(r.date)} {weekday(r.date)} · 《{byBook.get(r.bookId)?.book.title}》
                 </div>
               ))}
             </div>
@@ -143,9 +143,9 @@ export function Schedule({ bookId }: { bookId?: string }) {
   )
 }
 export function SessionEditor({ session: r }: { session: Reading }) {
-  const { data, save } = useDiary()
+  const { byBook, save } = useDiary()
   const { read } = useReader()
-  const b = data.books.find((b) => b.id === r.bookId)
+  const b = byBook.get(r.bookId)?.book
   if (!b) return <p>找不到这本绘本，请刷新。</p>
   const path = 'readings/' + r.id
   return (

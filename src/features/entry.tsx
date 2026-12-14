@@ -132,6 +132,7 @@ function EntryEditor({ kind, entry }: { kind: Kind; entry?: Entry }) {
     entry?.date ??
       (kind === 'plan' && page === 'plan' && start !== week(today()) ? start : today()),
   )
+  const measuring = type === 'growth' && tag === '身高体重'
   const plan = type === 'plan',
     out = type === 'outing'
   return (
@@ -204,30 +205,30 @@ function EntryEditor({ kind, entry }: { kind: Kind; entry?: Entry }) {
           </Field>
         )}
       </div>
-      {type === 'growth' && tag === '身高体重' && (
-        <div className="row">
-          <TextField
-            label="身高（cm）"
-            name="height"
-            type="number"
-            inputMode="decimal"
-            step=".1"
-            min={1}
-            max={260}
-            defaultValue={entry?.height}
-          />
-          <TextField
-            label="体重（kg）"
-            name="weight"
-            type="number"
-            inputMode="decimal"
-            step=".1"
-            min=".1"
-            max={300}
-            defaultValue={entry?.weight}
-          />
-        </div>
-      )}
+      <div className="row" hidden={!measuring}>
+        <TextField
+          label="身高（cm）"
+          name="height"
+          disabled={!measuring}
+          type="number"
+          inputMode="decimal"
+          step=".1"
+          min={1}
+          max={260}
+          defaultValue={entry?.height}
+        />
+        <TextField
+          label="体重（kg）"
+          name="weight"
+          disabled={!measuring}
+          type="number"
+          inputMode="decimal"
+          step=".1"
+          min=".1"
+          max={300}
+          defaultValue={entry?.weight}
+        />
+      </div>
       <TextArea
         name="body"
         label={(plan ? '计划备注' : '记录详情') + '（选填）'}

@@ -47,13 +47,11 @@ test('profile, timeline, photo backup, plan completion and offline recovery in R
   assert.match(entry.photos[0], /^data:image\/jpeg;base64,/)
   backup.items.push({ ...entry, id: 'old', photos: [1] }, { ...entry, id: 'example', demo: true })
   backup.child.name = '旧资料'
-  await page
-    .locator('#backup')
-    .setInputFiles({
-      name: 'backup.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(backup)),
-    })
+  await page.locator('#backup').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup)),
+  })
   await page.getByText(/将导入 1 条记录/).waitFor()
   await save()
   const data = await (await page.request.get(origin + '/api/diary')).json()
@@ -62,6 +60,11 @@ test('profile, timeline, photo backup, plan completion and offline recovery in R
   assert.deepEqual(data.items.find((x) => x.id === 'old').photos, [1])
   await click('记一笔')
   await field('title').fill('网络失败')
+  await field('tag').selectOption('身高体重')
+  await field('height').fill('108.5')
+  await field('tag').selectOption('第一次')
+  await field('tag').selectOption('身高体重')
+  assert.equal(await field('height').inputValue(), '108.5')
   await page.route('**/api/entries/*', (r) => r.abort())
   await page.locator('.sheet .primary').click()
   await page
@@ -71,7 +74,33 @@ test('profile, timeline, photo backup, plan completion and offline recovery in R
   assert.equal(await field('title').inputValue(), '网络失败')
   assert.equal((await (await page.request.get(origin + '/api/diary')).json()).items.length, 4)
   await page.unroute('**/api/entries/*')
+  await page.route('**/api/overview', (r) => r.abort())
   await save()
   await page.getByText('网络失败').waitFor()
   assert.deepEqual(errors, [])
+})
+
+test('a delayed plan update does not close a new draft', async (t) => {
+  const { page, origin } = await isolatedPage(t)
+  await page.goto(origin)
+  await page.getByRole('button', { name: '添加计划' }).click()
+  await page.locator('.sheet [name=title]').fill('散步')
+  await page.locator('.sheet .primary').click()
+  const plan = page.locator('[data-check]')
+  await plan.waitFor()
+  const response = Promise.withResolvers()
+  const started = Promise.withResolvers()
+  await page.route('**/api/entries/*', async (route) => {
+    started.resolve()
+    await response.promise
+    await route.continue()
+  })
+  await plan.click()
+  await started.promise
+  await page.locator('.hero .primary').click()
+  const draft = page.locator('.sheet [name=title]')
+  await draft.fill('新记录')
+  response.resolve()
+  await page.locator('[data-check][aria-checked=true]').waitFor()
+  assert.equal(await draft.inputValue(), '新记录')
 })

@@ -9,11 +9,11 @@ import { useReader } from './use-reader'
 
 type Task = Entry | Reading
 export function TaskRow({ task, withDay = true }: { task: Task; withDay?: boolean }) {
-  const { data, open, busy } = useDiary()
+  const { byBook, open, busy } = useDiary()
   const { show, toggle } = useEntry()
   const reader = useReader()
   const reading = 'bookId' in task
-  const book = reading ? data.books.find((b) => b.id === task.bookId) : undefined
+  const book = reading ? byBook.get(task.bookId)?.book : undefined
   const title = reading ? '共读《' + (book?.title ?? '绘本') + '》' : task.title
   const day =
     task.date === today()
@@ -62,6 +62,7 @@ export function TaskRow({ task, withDay = true }: { task: Task; withDay?: boolea
 export function TodayBooks() {
   const {
     data: { books, readings },
+    byBook,
     go,
     open,
   } = useDiary()
@@ -86,8 +87,7 @@ export function TodayBooks() {
           className="nextRead"
           onClick={() => open('共读详情', <SessionEditor session={next} />)}
         >
-          下次 · {shortDay(next.date)} {next.time}《{books.find((b) => b.id === next.bookId)?.title}
-          》
+          下次 · {shortDay(next.date)} {next.time}《{byBook.get(next.bookId)?.book.title}》
         </Button>
       ) : (
         <Button className="addPlan" onClick={() => open('安排共读', <Schedule />)}>

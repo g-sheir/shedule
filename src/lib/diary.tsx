@@ -1,5 +1,14 @@
-import { createContext, useContext, useState, useRef, useEffect, type ReactNode } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+  useRef,
+  useEffect,
+  type ReactNode,
+} from 'react'
+import { applyWrite, indexBooks } from './overview'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { request } from './cloud'
@@ -15,6 +24,7 @@ interface Sheet {
 export type Shelf = 'shelf' | 'upcoming' | 'history'
 interface Controller {
   data: Diary
+  byBook: ReturnType<typeof indexBooks>
   page: Page
   go: (page: Page) => void
   start: string
@@ -52,11 +62,13 @@ export function DiaryProvider({
 }) {
   const navigate = useNavigate({ from: '/' })
   const [sheet, setSheet] = useState<Sheet>()
-  const [busy, setBusy] = useState(false),
+  const [pending, setPending] = useState<Sheet | true>(),
     [message, setMessage] = useState('')
+  const busy = !!pending
   const lock = useRef(false)
   const [shelf, setShelf] = useState<Shelf>('shelf')
   const [start, setStart] = useState(() => week(today()))
+  const cache = useQueryClient()
   const query = useQuery<Diary>({
     queryKey: ['overview'],
     queryFn: () => request('overview'),
@@ -65,6 +77,10 @@ export function DiaryProvider({
     refetchOnWindowFocus: 'always',
     refetchOnReconnect: 'always',
   })
+  const byBook = useMemo(
+    () => indexBooks(query.data?.books, query.data?.readings),
+    [query.data?.books, query.data?.readings],
+  )
   const currentWeek = week(today())
   useEffect(() => {
     setStart(currentWeek)
@@ -107,7 +123,7 @@ export function DiaryProvider({
   async function run(task: () => Promise<void>) {
     if (lock.current) return
     lock.current = true
-    setBusy(true)
+    setPending(sheet ?? true)
     setMessage('')
     try {
       await task()
@@ -115,14 +131,19 @@ export function DiaryProvider({
       error(e instanceof Error ? e.message : '操作失败，请重试。')
     } finally {
       lock.current = false
-      setBusy(false)
+      setPending(undefined)
     }
   }
   const save: Controller['save'] = (path, body, notice, after, method = 'PUT') =>
     run(async () => {
       const result = await request(path, method, body)
-      await refresh()
-      close()
+      await cache.cancelQueries({ queryKey: ['overview'] })
+      cache.setQueryData<Diary>(['overview'], (old) => old && applyWrite(old, path, result))
+      if (path.startsWith('books/')) {
+        if (method === 'DELETE') cache.removeQueries({ queryKey: ['book', result.deleted] })
+        else if (result.story) cache.setQueryData(['book', result.id, result.rev], result)
+      }
+      if (sheet) close()
       after?.(result)
       toast.success(typeof notice === 'function' ? notice(result) : notice)
     })
@@ -130,6 +151,7 @@ export function DiaryProvider({
     <DiaryContext.Provider
       value={{
         data: query.data,
+        byBook,
         page,
         go,
         start,
@@ -160,7 +182,13 @@ export function DiaryProvider({
         {footer}
       </div>
       {sheet && (
-        <Modal key={sheet.title} title={sheet.title} message={message} busy={busy} close={close}>
+        <Modal
+          key={sheet.title}
+          title={sheet.title}
+          message={message}
+          busy={pending === sheet}
+          close={close}
+        >
           {sheet.content}
         </Modal>
       )}

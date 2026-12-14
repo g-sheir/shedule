@@ -135,7 +135,8 @@ function Agenda({ history }: { history: boolean }) {
 }
 function Bookshelf() {
   const {
-    data: { books, readings },
+    data: { books },
+    byBook,
     open,
   } = useDiary()
   const { read } = useReader()
@@ -158,10 +159,10 @@ function Bookshelf() {
       ) : (
         <div className="shelf">
           {list.map((b) => {
-            const sessions = readings.filter((r) => r.bookId === b.id),
-              total = sessions.filter((r) => r.done).length,
+            const { sessions, index } = byBook.get(b.id)!
+            const total = sessions.filter((r) => r.done).length,
               next = sessions.find((r) => !r.done)
-            const index = books.length - 1 - books.indexOf(b)
+
             const detail = () => open('绘本详情', <BookDetails book={b} index={index} />)
             return (
               <div className="shelfItem" key={b.id}>
@@ -194,9 +195,9 @@ function Bookshelf() {
   )
 }
 function BookDetails({ book: b, index }: { book: Book; index: number }) {
-  const { open, data } = useDiary()
+  const { open, byBook } = useDiary()
   const { read } = useReader()
-  const list = data.readings.filter((r) => r.bookId === b.id),
+  const list = byBook.get(b.id)?.sessions ?? [],
     done = list.filter((r) => r.done).reverse(),
     pending = list.filter((r) => !r.done)
   return (
