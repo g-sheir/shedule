@@ -151,3 +151,40 @@ test('book rotation is atomic, scoped by owner and safe to retry',async()=>{
   assert.equal((await api('/api/readings/two','a','DELETE',(await diary()).readings[0])).status,200);
   assert.equal((await diary()).readings.length,0);
 });
+
+test('picture books generate per age group and retain their pages after metadata edits and transfer',async()=>{
+  const {api}=setup();
+  const put=async(key,data,user='a')=>api('/api/books/'+key,user,'PUT',data);
+  const generate={mode:'compose',theme:'friends',age:'little',hero:0,name:'小叶',message:'宝贝晚安'};
+  for(const theme of ['sleep','courage','share','feelings','friends','nature']){
+    const young=await (await put(theme,{generate:{...generate,theme}})).json();
+    const older=await (await put(theme+'2',{generate:{...generate,theme,age:'older'}})).json();
+    assert.equal(young.story.pages.length,7);
+    assert.equal(young.story.pages.at(-1).copy,'宝贝晚安');
+    assert.match(young.story.pages[0].copy,/小叶/);
+    assert.ok(older.story.pages[0].copy.length>young.story.pages[0].copy.length);
+    assert.ok(new Set(young.story.pages.map(p=>p.scene)).size>=3);
+    assert.ok(older.story.question);
+  }
+  const own=await (await put('own',{generate:{mode:'custom',title:'一封信',hero:2,source:'在森林里。\n两位朋友一起去看大海！\n晚安。'}})).json();
+  assert.deepEqual(own.story.pages.map(p=>p.scene),[1,5,11]);
+  assert.equal(own.story.pages[1].copy,'两位朋友一起去看大海！');
+  const renamed=await (await put('own',{title:'新书名',rev:own.rev})).json();
+  assert.deepEqual(own.story,renamed.story);
+  assert.equal((await put('own',own)).status,409);
+  assert.deepEqual((await (await api('/api/diary','b')).json()).books,[]);
+  const backup=await (await api('/api/diary')).json();
+  const saved=backup.books.find(b=>b.id==='own');
+  assert.deepEqual(saved.story,own.story);
+  const copy=await (await put('import',{...saved,rev:null},'b')).json();
+  assert.deepEqual(copy.story,own.story);
+  saved.story.pages[0].scene=12;
+  assert.equal((await put('own',saved)).status,400);
+  assert.equal((await put('bad',{generate:{...generate,hero:'1'}})).status,400);
+  assert.equal((await put('long',{generate:{mode:'custom',title:'长故事',hero:1,source:'字\n'.repeat(25)}})).status,400);
+  for(const asset of ['friends.webp','landscapes.webp']){
+    const res=await api('/'+asset);
+    assert.equal(res.headers.get('content-type'),'image/webp');
+    assert.equal(Buffer.from(await res.arrayBuffer()).toString('ascii',0,4),'RIFF');
+  }
+});

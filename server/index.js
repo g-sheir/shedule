@@ -50,7 +50,10 @@ function entry(row) {
   return {id:row.id,type:row.type,date:row.entry_date,title:row.title,body:row.content,tag:row.category,
     place:row.place,height:row.height,weight:row.weight,done:!!row.done,photos:JSON.parse(row.photos),rev:row.revision};
 }
-const bookFields='id,title,author,note,revision AS rev';
+const bookFields='id,title,author,note,revision AS rev,story';
+function asBook(row){
+  return {...row,story:row.story?JSON.parse(row.story):null};
+}
 const readingFields='id,book_id AS bookId,day AS date,clock AS time,note,done,revision AS rev';
 function reading(row){return {...row,done:Boolean(row.done)}}
 function checkId(value){
@@ -65,12 +68,17 @@ function sessionFields(data){
     note:text(data.note??'',1000),done:Number(data.done)};
 }
 async function book(env,owner,id,data){
-  const fields=[text(data.title,80,true),text(data.author??'',60),text(data.note??'',1000),uuid(),owner,id];
+  if(data.generate){
+    requireThat(!data.rev,'生成绘本时请使用新的书目。');
+    data=generateBook(data.generate);
+  }
+  const story=data.story?JSON.stringify(cleanStory(data.story)):null;
+  const fields=[text(data.title,80,true),text(data.author??'',60),text(data.note??'',1000),story,uuid(),owner,id];
   const result=data.rev
-    ?await env.DB.prepare('UPDATE books SET title=?,author=?,note=?,revision=? WHERE owner=? AND id=? AND revision=? RETURNING '+bookFields).bind(...fields,data.rev).first()
-    :await env.DB.prepare('INSERT INTO books (title,author,note,revision,owner,id,created_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING '+bookFields).bind(...fields,Date.now()).first();
+    ?await env.DB.prepare('UPDATE books SET title=?,author=?,note=?,story=COALESCE(?,story),revision=? WHERE owner=? AND id=? AND revision=? RETURNING '+bookFields).bind(...fields,data.rev).first()
+    :await env.DB.prepare('INSERT INTO books (title,author,note,story,revision,owner,id,created_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING '+bookFields).bind(...fields,Date.now()).first();
   requireThat(result,conflict,409);
-  return json(result,data.rev?200:201);
+  return json(asBook(result),data.rev?200:201);
 }
 async function schedule(env,owner,data){
   requireThat(Array.isArray(data.sessions)&&data.sessions.length>0&&data.sessions.length<=31,'一次可安排 1 至 31 次共读');
@@ -129,7 +137,7 @@ async function diary(env,owner) {
     env.DB.prepare('SELECT '+bookFields+' FROM books WHERE owner=? ORDER BY created_at DESC,rowid DESC').bind(owner),
     env.DB.prepare('SELECT '+readingFields+' FROM readings WHERE owner=? ORDER BY day,clock,rowid').bind(owner)
   ]);
-  return json({child:profiles.results[0]??{name:'宝贝',birth:'',rev:null},items:entries.results.map(entry),books:books.results,readings:readings.results.map(reading)});
+  return json({child:profiles.results[0]??{name:'宝贝',birth:'',rev:null},items:entries.results.map(entry),books:books.results.map(asBook),readings:readings.results.map(reading)});
 }
 async function profile(env,owner,data) {
   const name=text(data.name,10,true),birth=data.birth?date(data.birth):'',rev=uuid();
@@ -236,7 +244,7 @@ export default {
       const asset=assets[url.pathname==='/'?'/index.html':url.pathname];
       if(!asset||!['GET','HEAD'].includes(request.method))return new Response('Not found',{status:404});
       const [type,value]=asset;
-      const content=type==='image/png'?Uint8Array.fromBase64 ? Uint8Array.fromBase64(value) : decodeBytes(value):value;
+      const content=['image/png','image/webp'].includes(type)?Uint8Array.fromBase64 ? Uint8Array.fromBase64(value) : decodeBytes(value):value;
       return new Response(request.method==='HEAD'?null:content,{headers:{...NO_CACHE,'Content-Type':type,
         'Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'"}});
     } catch(e) {

@@ -91,3 +91,15 @@ npm run test:mobile
 ```
 
 也可用 `CHROMIUM_PATH` 指定现有 Chromium 可执行文件。测试模拟触屏与视口变化，真实键盘、拍照和安全区行为仍需在设备上确认。
+
+## 绘本生成
+
+`PUT /api/books/:id` 支持传入 `generate` 生成图文绘本，保存后返回完整书目。示例请求体如下。
+
+```json
+{"generate":{"mode":"compose","theme":"friends","age":"middle","hero":0,"name":"团团","message":"明天也一起去散步吧！"}}
+```
+
+- `compose` 用内置原创故事情节、角色和场景组合故事。主题有 `sleep`、`courage`、`friends`、`share`、`feelings` 和 `nature`。按 `little`、`middle`、`older` 调整句子长度。主角 0、1、2 分别为小兔、小熊和小狐狸。
+- `custom` 要求传入 `title`、`hero` 和 `source`。服务端按换行、标点分配页面，再根据关键词搭配场景和动作。支持最多 2400 字及 24 页。
+- 迁移 `0005` 给书目增加可选的 `story` 字段，服务端存储正文、互动问题以及每页的插图参数。原有纸质书记录继续可用。无需外部 AI 密钥，故事和家庭资料不发给第三方模型。
