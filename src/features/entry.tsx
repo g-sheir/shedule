@@ -5,15 +5,7 @@ import { useDiary } from '@/lib/diary'
 import { categories, labels, type Entry, type Kind, type Photo } from '@/lib/model'
 import { cn, today, week, weekday, longDay } from '@/lib/utils'
 import { resize } from '@/lib/cloud'
-import {
-  Button,
-  Choices,
-  Field,
-  TextArea,
-  TextField,
-  Select,
-  Input,
-} from '@/components/ui/controls'
+import { Button, Choices, TextArea, TextField, Select, Input } from '@/components/ui/controls'
 import { Actions, Form, DeleteButton } from '@/components/forms'
 
 export function Picture({
@@ -204,14 +196,13 @@ function EntryEditor({ kind, entry }: { kind: Kind; entry?: Entry }) {
           required
         />
         {type === 'growth' && (
-          <Field label="记录分类">
-            <Select
-              options={Object.fromEntries(categories.map((t) => [t, t]))}
-              name="tag"
-              value={tag}
-              onChange={(e) => setTag(e.target.value)}
-            />
-          </Field>
+          <Select
+            label="记录分类"
+            options={categories.map((value) => ({ value, label: value }))}
+            name="tag"
+            value={tag}
+            onChange={setTag}
+          />
         )}
       </div>
       <div className="row" hidden={!measuring}>

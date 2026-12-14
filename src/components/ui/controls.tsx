@@ -5,6 +5,7 @@ import { Button } from './button'
 import { cn } from '@/lib/utils'
 
 export { Button, Input }
+export { Select } from './select'
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="field">
@@ -25,20 +26,6 @@ export function TextArea({ label, ...props }: { label: string } & ComponentProps
     <Field label={label}>
       <textarea {...props} />
     </Field>
-  )
-}
-export function Select({
-  options,
-  ...props
-}: { options: Record<string, string> | string[] } & ComponentProps<'select'>) {
-  return (
-    <select {...props}>
-      {Object.entries(options).map(([key, value]) => (
-        <option key={key} value={key}>
-          {value}
-        </option>
-      ))}
-    </select>
   )
 }
 export function CheckInput(props: ComponentProps<'input'>) {

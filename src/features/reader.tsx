@@ -3,15 +3,7 @@ import { useReader, type Illustrated, type ReaderProps } from './use-reader'
 import { CalendarDays, Check, Pencil } from 'lucide-react'
 import { m, LazyMotion, domAnimation, useReducedMotion } from 'motion/react'
 import { Actions, Form } from '@/components/forms'
-import {
-  Field,
-  TextField,
-  TextArea,
-  Select,
-  Button,
-  Choices,
-  CheckInput,
-} from '@/components/ui/controls'
+import { TextField, TextArea, Select, Button, Choices, CheckInput } from '@/components/ui/controls'
 import { Actor, Art, names, themes, covers, poses, scenes, props } from '@/components/illustration'
 import { useDiary } from '@/lib/diary'
 import { Schedule } from './schedule'
@@ -84,21 +76,26 @@ export function Creator() {
         </div>
         <div hidden={custom}>
           <div className="row">
-            <Field label="故事主题">
-              <Select
-                name="theme"
-                value={theme}
-                onChange={(e) => setTheme(e.target.value as keyof typeof themes)}
-                options={themes}
-              />
-            </Field>
-            <Field label="适读年龄">
-              <Select
-                name="age"
-                defaultValue={years < 4 ? 'little' : years < 7 ? 'middle' : 'older'}
-                options={{ little: '2–3 岁', middle: '4–6 岁', older: '7 岁以上' }}
-              />
-            </Field>
+            <Select
+              label="故事主题"
+              name="theme"
+              value={theme}
+              onChange={setTheme}
+              options={(Object.keys(themes) as (keyof typeof themes)[]).map((value) => ({
+                value,
+                label: themes[value],
+              }))}
+            />
+            <Select
+              label="适读年龄"
+              name="age"
+              defaultValue={years < 4 ? 'little' : years < 7 ? 'middle' : 'older'}
+              options={[
+                { value: 'little', label: '2–3 岁' },
+                { value: 'middle', label: '4–6 岁' },
+                { value: 'older', label: '7 岁以上' },
+              ]}
+            />
           </div>
           <TextField
             label="主角名字（选填）"
@@ -151,7 +148,8 @@ export default function Reader({ book, session, at }: ReaderProps) {
         e.ctrlKey ||
         e.metaKey ||
         e.altKey ||
-        (e.target instanceof Element && e.target.matches('select,textarea,input'))
+        (e.target instanceof Element &&
+          e.target.closest('[role="combobox"],[role="listbox"],textarea,input'))
       )
         return
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -242,15 +240,14 @@ export default function Reader({ book, session, at }: ReaderProps) {
         >
           上一页
         </Button>
-        <label>
-          <Select
-            id="folio"
-            aria-label="跳转页码"
-            value={index}
-            onChange={(e) => setIndex(+e.target.value)}
-            options={story.pages.map((_, i) => i + 1 + ' / ' + count)}
-          />
-        </label>
+        <Select
+          id="folio"
+          variant="page"
+          label="跳转页码"
+          value={index}
+          onChange={setIndex}
+          options={story.pages.map((_, i) => ({ value: i, label: i + 1 + ' / ' + count }))}
+        />
         <Button variant="primary" data-turn="1" onClick={() => setIndex(last ? 0 : index + 1)}>
           {last ? '再读一遍' : '下一页'}
         </Button>
@@ -268,14 +265,13 @@ function PageEditor({ book, session, at }: ReaderProps) {
     label: string,
     options: string[],
   ) => (
-    <Field label={label}>
-      <Select
-        options={options}
-        name={key}
-        value={page[key]}
-        onChange={(e) => setPage({ ...page, [key]: +e.target.value })}
-      />
-    </Field>
+    <Select
+      label={label}
+      options={options.map((label, value) => ({ value, label }))}
+      name={key}
+      value={page[key]}
+      onChange={(value) => setPage({ ...page, [key]: value })}
+    />
   )
   return (
     <Form

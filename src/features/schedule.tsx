@@ -1,8 +1,9 @@
+import { TimePicker } from '@/components/ui/time-picker'
 import { DatePicker } from '@/components/ui/date-picker'
 import { useState } from 'react'
 import { differenceInCalendarDays } from 'date-fns'
 import { Actions, Form, DeleteButton } from '@/components/forms'
-import { Button, CheckInput, TextField, TextArea } from '@/components/ui/controls'
+import { Button, CheckInput, TextArea } from '@/components/ui/controls'
 import { useDiary } from '@/lib/diary'
 import { rotation } from '@/lib/rotation'
 import { dateOf, shift, shortDay, today, weekday } from '@/lib/utils'
@@ -100,14 +101,7 @@ export function Schedule({ bookId }: { bookId?: string }) {
           </Button>
         ))}
       </div>
-      <TextField
-        label="每天讲读时间"
-        name="time"
-        type="time"
-        value={time}
-        required
-        onChange={(e) => setTime(e.target.value)}
-      />
+      <TimePicker label="每天讲读时间" name="time" value={time} onChange={setTime} />
       <aside id="preview" aria-live="polite">
         {slots.length ? (
           <>
@@ -138,6 +132,7 @@ export function SessionEditor({ session: r }: { session: Reading }) {
   const { byBook, save } = useDiary()
   const { read } = useReader()
   const [date, setDate] = useState(r.date)
+  const [time, setTime] = useState(r.time)
   const b = byBook.get(r.bookId)?.book
   if (!b) return <p>找不到这本绘本，请刷新。</p>
   const path = 'readings/' + r.id
@@ -152,7 +147,7 @@ export function SessionEditor({ session: r }: { session: Reading }) {
       {b.note && <aside>{b.note}</aside>}
       <div className="row">
         <DatePicker label="讲读日期" name="date" required value={date} onChange={setDate} />
-        <TextField label="讲读时间" type="time" name="time" required defaultValue={r.time} />
+        <TimePicker label="讲读时间" name="time" value={time} onChange={setTime} />
       </div>
       <TextArea label="共读心得（选填）" name="note" maxLength={1000} defaultValue={r.note} />
       <label className="finishRead">

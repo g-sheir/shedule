@@ -27,3 +27,8 @@ export async function isolatedPage(t, options = {}) {
   page.setDefaultTimeout(6000)
   return { page, origin: 'http://127.0.0.1:' + app.address().port }
 }
+
+export async function choose(page, label, text, action = 'click') {
+  await page.getByRole('combobox', { name: label, exact: true })[action]()
+  await page.getByRole('option', { name: text, exact: true })[action]()
+}

@@ -36,8 +36,7 @@
   }
   button,
   input,
-  textarea,
-  select {
+  textarea {
     font: inherit;
     color: inherit;
   }
@@ -69,8 +68,7 @@
   button:focus-visible,
   a:focus-visible,
   input:focus-visible,
-  textarea:focus-visible,
-  select:focus-visible {
+  textarea:focus-visible {
     outline: 3px solid #86bda1;
     outline-offset: 2px;
   }
@@ -634,10 +632,6 @@
     border: 0;
     border-radius: 22px;
   }
-  .filters select {
-    width: auto;
-    max-width: 100%;
-  }
   .yearMark {
     font-size: 1.15rem;
     margin-top: 18px;
@@ -701,7 +695,9 @@
   .field {
     @apply block mt-3.5 min-w-0 text-[0.9rem] font-medium;
   }
-  [data-slot='date-picker'] button {
+  [data-slot='date-picker'] button,
+  [data-slot='select-trigger'],
+  [role='option'] {
     -webkit-tap-highlight-color: transparent;
   }
   .field > span {
@@ -709,20 +705,12 @@
     margin-bottom: 6px;
   }
   input,
-  select,
   textarea {
     @apply block bg-white border border-solid border-[#dce4d9] rounded-xl px-[13px] py-2.5 min-w-0 max-w-full w-full font-normal text-[1rem] leading-[1.55];
   }
   textarea {
     height: 95px;
     resize: vertical;
-  }
-  select {
-    appearance: none;
-    padding-right: 34px;
-    background: white
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12'%3E%3Cpath d='M2 3l6 6 6-6' fill='none' stroke='%23667366' stroke-width='1.5'/%3E%3C/svg%3E")
-      no-repeat right 12px center;
   }
   .row {
     @apply grid grid-cols-2 gap-3.5;
@@ -1342,27 +1330,12 @@
     }
     .filters input,
     input,
-    textarea,
-    select {
+    textarea {
       font-size: max(1rem, 16px);
     }
     .field input,
-    .field select,
     .filters > * {
       min-height: 46px;
-    }
-    input[type='time'] {
-      appearance: none;
-      text-align: left;
-      height: 46px;
-      line-height: 1.25;
-    }
-    input::-webkit-date-and-time-value {
-      text-align: left;
-      margin: 0;
-    }
-    .page .filters select {
-      max-width: 100%;
     }
   }
   @media (max-width: 799px), (max-width: 960px) and (max-height: 520px) {
@@ -1713,16 +1686,9 @@
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 9px;
     }
-    .inner .row input,
-    .inner .row select {
-      padding-left: 8px;
-    }
     .inner .row input {
+      padding-left: 8px;
       padding-right: 5px;
-    }
-    .row select {
-      padding-right: 25px;
-      background-position: right 7px center;
     }
   }
   @media (max-width: 400px) {
@@ -2270,7 +2236,7 @@
     justify-content: space-between;
     padding: 17px 0 0;
   }
-  .turns button {
+  .turns button[data-turn] {
     min-height: 46px;
     min-width: 112px;
     font-size: 1rem;
@@ -2278,14 +2244,6 @@
   .turns button[aria-disabled='true'] {
     opacity: 0.48;
     cursor: default;
-  }
-  .turns select {
-    background-color: transparent;
-    border: 0;
-    min-height: 44px;
-    font-size: 1rem;
-    color: #675e4d;
-    font-variant-numeric: tabular-nums;
   }
   .sr {
     position: absolute;
@@ -2364,7 +2322,7 @@
       gap: 4px;
       z-index: 2;
     }
-    .turns button {
+    .turns button[data-turn] {
       padding: 9px 15px;
       min-width: 94px;
     }
@@ -2408,15 +2366,10 @@
       margin: 0 auto;
       flex: none;
     }
-    .turns button {
+    .turns button[data-turn] {
       min-width: 0;
       padding-inline: 14px;
       font-size: 0.94rem;
-    }
-    .turns select {
-      padding-left: 5px;
-      padding-right: 29px;
-      background-position: right 5px center;
     }
   }
   @media (max-width: 360px) {
@@ -2442,7 +2395,7 @@
     .storyWords p {
       font-size: 1.09rem;
     }
-    .turns button {
+    .turns button[data-turn] {
       padding: 7px 10px;
     }
   }
@@ -2467,7 +2420,7 @@
     .reader .turns {
       padding: 5px 0 calc(5px + env(safe-area-inset-bottom));
     }
-    .reader .turns button {
+    .reader .turns button[data-turn] {
       min-height: 42px;
     }
   }

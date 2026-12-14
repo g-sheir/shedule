@@ -28,7 +28,7 @@ export function Modal({
         Math.max(0, innerHeight - viewport.height - viewport.offsetTop) + 'px',
       )
       const focused = document.activeElement
-      if (focused?.matches('input,select,textarea') && el.contains(focused)) {
+      if (focused?.matches('input,[role="combobox"],textarea') && el.contains(focused)) {
         const bounds = el.getBoundingClientRect(),
           rect = focused.getBoundingClientRect()
         if (rect.bottom > bounds.bottom - 76 || rect.top < bounds.top + 60)

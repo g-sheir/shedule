@@ -1,11 +1,48 @@
 // shadcn/ui Base Nova calendar, adapted for the diary's single-date fields.
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react'
-import { DayPicker } from 'react-day-picker'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { DayPicker, useDayPicker, type DropdownProps } from 'react-day-picker'
+import { Select } from './select'
 import { zhCN } from 'date-fns/locale/zh-CN'
 import { addYears, endOfYear } from 'date-fns'
 import { dateOf, fmt, longDay, today } from '@/lib/utils'
 import { buttonVariants } from './button'
+
+function CalendarSelect({
+  unit,
+  options = [],
+  value,
+  disabled,
+  'aria-label': label,
+}: DropdownProps & { unit: 'month' | 'year' }) {
+  const { months, goToMonth } = useDayPicker()
+  const current = months[0].date
+  return (
+    <Select
+      variant="compact"
+      label={label ?? (unit === 'year' ? '选择年份' : '选择月份')}
+      options={options}
+      disabled={disabled}
+      value={Number(value)}
+      onChange={(next) =>
+        goToMonth(
+          new Date(
+            unit === 'year' ? next : current.getFullYear(),
+            unit === 'month' ? next : current.getMonth(),
+            1,
+          ),
+        )
+      }
+    />
+  )
+}
+
+function MonthsDropdown(props: DropdownProps) {
+  return <CalendarSelect {...props} unit="month" />
+}
+function YearsDropdown(props: DropdownProps) {
+  return <CalendarSelect {...props} unit="year" />
+}
 
 const monthButton = buttonVariants({
   className: 'absolute top-0 size-9 rounded-full hover:bg-[#eff6ec] aria-disabled:opacity-30',
@@ -63,10 +100,6 @@ export default function Calendar({
         button_next: monthButton + ' right-0',
         month_caption: 'flex h-9 items-center justify-center px-9',
         dropdowns: 'flex gap-1',
-        dropdown_root:
-          'relative rounded-lg hover:bg-[#eff6ec] focus-within:outline-2 focus-within:outline-brand',
-        dropdown: 'absolute inset-0 size-full cursor-pointer p-0 opacity-0',
-        caption_label: 'flex items-center gap-1 px-2 py-1 font-semibold text-ink',
         month_grid: 'mt-2 w-full table-fixed border-collapse',
         weekday: 'h-8 p-0 text-[13px] font-normal text-[#758176]',
         day: 'p-0 text-center tabular-nums',
@@ -80,19 +113,11 @@ export default function Calendar({
         outside: 'text-[#97a398]',
       }}
       components={{
+        MonthsDropdown,
+        YearsDropdown,
         Chevron: ({ orientation }) => {
-          const Icon =
-            orientation === 'left'
-              ? ChevronLeft
-              : orientation === 'right'
-                ? ChevronRight
-                : ChevronDown
-          return (
-            <Icon
-              aria-hidden
-              className={orientation === 'down' ? 'size-3.5 text-brand' : 'size-5'}
-            />
-          )
+          const Icon = orientation === 'left' ? ChevronLeft : ChevronRight
+          return <Icon aria-hidden className="size-5" />
         },
       }}
     />

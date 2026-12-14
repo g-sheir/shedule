@@ -1,7 +1,7 @@
 // Optional browser regression suite. Runs against a fresh, isolated local test database.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {isolatedPage} from './browser.mjs'
+import {choose,isolatedPage} from './browser.mjs'
 import {join} from 'node:path'
 const screens=[[320,568],[375,667],[390,844],[430,932],[568,320],[844,390],[768,1024],[800,1000],[820,1180],[915,412],[960,1024],[1024,768],[1366,900]];
 
@@ -11,12 +11,14 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  page.on('pageerror',e=>errors.push(e.message));
  page.setDefaultTimeout(5000);
  const loc=s=>page.locator(s);
+ const pick=(label,text)=>choose(page,label,text,'tap');
  const tap=s=>loc(s).first().tap();
  const closed=()=>loc('.sheet').waitFor({state:'hidden'});
  const save=async()=>{await tap('.sheet .actions .primary');await closed()};
  const check=async (label)=>{
    const issues=await page.evaluate(()=>{
      const issues=[];
+     if(document.querySelector('select, input[type=time], input[type=date]'))issues.push('native picker');
      if(document.documentElement.scrollWidth>innerWidth+1)issues.push('document overflow');
      for(const el of document.querySelectorAll('.sheet,.sheet .inner, .panel,nav,.shelf,.readingBanner,.hero>div,.bar,.task,.actions')){
        if(el.clientWidth && el.scrollWidth>el.clientWidth+2)issues.push(el.tagName+el.className+' '+el.scrollWidth+' / '+el.clientWidth);
@@ -49,11 +51,17 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
    await page.setViewportSize({width,height});
    await page.getByRole('button',{name:/记录日期/}).tap();
    await page.getByRole('grid').waitFor();
+   assert.equal(await loc('select').count(),0);
    await shot('calendar'+width);
    const box=await page.getByRole('grid').boundingBox();
    assert.ok(box.x>=0&&box.x+box.width<=width);
    assert.ok(box.y>=0&&box.y+box.height<=height,'whole calendar fits at '+width);
    if(width===390){
+     await page.getByRole('combobox',{name:'选择年份'}).tap();
+     await page.getByRole('listbox').waitFor();
+     await shot('yearMenu');
+     await page.keyboard.press('Escape');
+     await page.getByRole('grid').waitFor();
      await page.getByRole('button',{name:'上个月'}).tap();
      await page.getByRole('button',{name:'下个月'}).tap();
      assert.equal(await page.getByRole('button',{name:'下个月'}).getAttribute('aria-disabled'),'true');
@@ -62,6 +70,10 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
    await page.getByRole('grid').waitFor({state:'hidden'});
    await loc('.sheet').waitFor();
  }
+ await page.getByRole('combobox',{name:'记录分类'}).tap();
+ await page.getByRole('listbox').waitFor();
+ await shot('categoryMenu');
+ await page.getByRole('option',{name:'第一次'}).tap();
  await tap('.sheet [data-act=close]');
  await tap('nav [data-go=library]');
  await sweep('emptyShelf');
@@ -87,10 +99,17 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await loc('#preview').getByText('预计共读 2 次').waitFor();
  await tap('[data-preset="1"]');
  await loc('#preview').getByText('预计共读 7 次').waitFor();
+ await pick('每天讲读时间小时','07');
+ await pick('每天讲读时间分钟','59');
+ assert.equal(await loc('[name=time]').inputValue(),'07:59');
  await sweep('schedule');
  await page.getByRole('button',{name:/结束日期/}).tap();
  await page.getByRole('grid').waitFor();
  await shot('endDate');
+ await page.getByRole('combobox',{name:'选择月份'}).tap();
+ await page.getByRole('listbox').waitFor();
+ assert.ok(await loc('[role=option][aria-disabled=true]').count() >= 10);
+ await page.keyboard.press('Escape');
  await page.getByRole('button',{name:'今天',exact:true}).tap();
  await loc('#preview').getByText('预计共读 1 次').waitFor();
  await tap('[data-preset="1"]');
@@ -116,7 +135,9 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await tap('[data-shelf=history]');
  await page.getByText('想再讲一遍。').waitFor();
  await tap('[data-session]');
- await loc('[name=time]').fill('18:15');
+ assert.equal(await loc('[name=time]').inputValue(),'07:59');
+ await pick('讲读时间小时','18');
+ await pick('讲读时间分钟','15');
  await save();
  await loc('.agendaItem time').getByText(/18:15/).waitFor();
  await page.reload();
@@ -126,23 +147,27 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await tap('[data-story=create]');
  await sweep('creator');
  await loc('[name=name]').fill('小米');
- await loc('[name=theme]').selectOption('courage');
+ await pick('故事主题','鼓起勇气');
+ await pick('适读年龄','4–6 岁');
  await tap('.sheet .actions .primary');
  await loc('.spread .storyWords').waitFor();
  assert.match(await loc('.storyWords p').innerText(),/小米/);
  await sweep('story');
  await tap('[data-turn="1"]');
- assert.equal(await loc('#folio').inputValue(),'1');
+ assert.equal(await loc('#folio').innerText(),'2 / 6');
  await shot('bridge');
  await page.keyboard.press('ArrowRight');
- assert.equal(await loc('#folio').inputValue(),'2');
+ assert.equal(await loc('#folio').innerText(),'3 / 6');
  await shot('pair');
  await tap('[data-story=edit]');
  await loc('[name=copy]').fill('两位好朋友在海边一起看浪花。');
- await loc('[name=scene]').selectOption('5');
+ await pick('场景','海边');
+ await pick('主角动作','欢呼');
+ await pick('伙伴','无');
+ await pick('道具','纸船');
  await tap('.sheet .actions .primary');
  await loc('.storyWords p').getByText('两位好朋友在海边一起看浪花。').waitFor();
- await loc('#folio').selectOption('5');
+ await pick('跳转页码','6 / 6');
  await loc('.reader aside').waitFor();
  await shot('lastPage');
  await tap('[data-story=arrange]');
@@ -150,13 +175,13 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await save();
  await tap('nav [data-go=home]');
  await tap('.todayBooks [data-readbook]');
- await loc('#folio').selectOption('5');
+ await pick('跳转页码','6 / 6');
  await tap('.reader [data-readcheck]');
  await closed();
  await page.reload();
  await tap('nav [data-go=library]');
  await tap('.shelf [data-readbook]');
- await loc('#folio').selectOption('2');
+ await pick('跳转页码','3 / 6');
  assert.match(await loc('.storyWords p').innerText(),/两位好朋友/);
  await tap('.sheet [data-act=close]');
  await tap('[data-story=create]');
@@ -166,7 +191,12 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await loc('[name=hero][value="2"]').check();
  await tap('.sheet .actions .primary');
  await loc('.storyWords p').getByText('彩虹升起来了。').waitFor();
- assert.equal(await loc('#folio option').count(),2);
+ await tap('#folio');
+ await page.getByRole('listbox').waitFor();
+ assert.equal(await page.getByRole('option').count(),2);
+ await page.keyboard.press('ArrowRight');
+ await page.keyboard.press('Escape');
+ assert.equal(await loc('#folio').innerText(),'1 / 2');
  await tap('[data-turn="1"]');
  await shot('custom');
  await tap('.sheet [data-act=close]');

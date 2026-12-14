@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { isolatedPage } from './browser.mjs'
+import { choose, isolatedPage } from './browser.mjs'
 
 test('profile, timeline, photo backup, plan completion and offline recovery in React', async (t) => {
   const { page, origin } = await isolatedPage(t)
@@ -17,8 +17,10 @@ test('profile, timeline, photo backup, plan completion and offline recovery in R
   await click('设置资料与迁移')
   await field('name').fill('小叶')
   await page.getByRole('button', { name: /出生日期/ }).click()
-  await page.getByLabel('选择年份', { exact: true }).selectOption('2021')
-  await page.getByLabel('选择月份', { exact: true }).selectOption('3')
+  await page.getByRole('grid').waitFor()
+  assert.equal(await page.locator('select').count(), 0)
+  await choose(page, '选择年份', '2021年')
+  await choose(page, '选择月份', '4月')
   await page.getByRole('button', { name: '2021年4月6日', exact: true }).click()
   assert.equal(await field('birth').inputValue(), '2021-04-06')
   await save()
@@ -31,7 +33,7 @@ test('profile, timeline, photo backup, plan completion and offline recovery in R
   await click('关闭')
   await click('记一笔')
   await field('title').fill('坐稳')
-  await field('tag').selectOption('第一次')
+  await choose(page, '记录分类', '第一次')
   await page.locator('#photos').setInputFiles('public/bud.svg')
   await page.locator('.uploadPic').waitFor()
   await save()
@@ -47,6 +49,13 @@ test('profile, timeline, photo backup, plan completion and offline recovery in R
   await page.getByText('100%').waitFor()
   await click('周末打卡')
   await page.getByText('捡贝壳').waitFor()
+  await page.getByRole('combobox', { name: '筛选' }).press('Enter')
+  await page.getByRole('listbox').waitFor()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  assert.equal(await page.locator('#category').innerText(), '海边')
+  await choose(page, '筛选', '全部地点')
+  assert.equal(await page.locator('#category').innerText(), '全部地点')
   await click('家庭设置与迁移')
   const download = page.waitForEvent('download')
   await click('下载记录与照片备份')
@@ -54,6 +63,7 @@ test('profile, timeline, photo backup, plan completion and offline recovery in R
   const backup = JSON.parse(await readFile(await (await download).path(), 'utf8'))
   assert.equal(backup.items.length, 3)
   const entry = backup.items.find((x) => x.type === 'growth')
+  assert.equal(entry.tag, '第一次')
   assert.match(entry.photos[0], /^data:image\/jpeg;base64,/)
   backup.items.push({ ...entry, id: 'old', photos: [1] }, { ...entry, id: 'example', demo: true })
   backup.child.name = '旧资料'
@@ -70,10 +80,10 @@ test('profile, timeline, photo backup, plan completion and offline recovery in R
   assert.deepEqual(data.items.find((x) => x.id === 'old').photos, [1])
   await click('记一笔')
   await field('title').fill('网络失败')
-  await field('tag').selectOption('身高体重')
+  await choose(page, '记录分类', '身高体重')
   await field('height').fill('108.5')
-  await field('tag').selectOption('第一次')
-  await field('tag').selectOption('身高体重')
+  await choose(page, '记录分类', '第一次')
+  await choose(page, '记录分类', '身高体重')
   assert.equal(await field('height').inputValue(), '108.5')
   await page.route('**/api/entries/*', (r) => r.abort())
   await page.locator('.sheet .primary').click()

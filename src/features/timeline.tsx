@@ -197,15 +197,19 @@ export function Timeline({ page }: { page: View }) {
           />
           <Select
             id="category"
-            aria-label="筛选"
+            label="筛选"
+            variant="filter"
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            options={{
-              '': page === 'outing' ? '全部地点' : '全部分类',
+            onChange={setCategory}
+            options={[
+              { value: '', label: page === 'outing' ? '全部地点' : '全部分类' },
               ...(page === 'history'
-                ? { growth: labels.growth, outing: labels.outing }
-                : Object.fromEntries(options.map((x) => [x, x]))),
-            }}
+                ? [
+                    { value: 'growth', label: labels.growth },
+                    { value: 'outing', label: labels.outing },
+                  ]
+                : options.filter(Boolean).map((value) => ({ value, label: value }))),
+            ]}
           />
         </div>
         <Records items={matches} view={page} filtered={!!query || !!category} />
