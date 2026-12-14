@@ -29,6 +29,7 @@ function age(s){
  let days=Math.round((d-b)/86400000);
  return (m>0?((m>=12?Math.floor(m/12)+'岁':'')+(m%12?m%12+'个月':'')):(days?days+'天':'出生第一天'))+'　·　已陪伴 <b>'+days.toLocaleString('zh-CN')+'</b> 天'
 }
+const shortNames={home:'首页',growth:'成长',plan:'计划',library:'绘本',outing:'周末'};
 const types={growth:'成长记录',plan:'家庭计划',outing:'周末打卡'},pages={home:'家庭首页',growth:types.growth,plan:types.plan,library:'绘本馆',outing:types.outing},icons={library:'books',home:'home',growth:'book',plan:'plan',outing:'pin'},tags=['成长瞬间','第一次','童言童语','身高体重','亲子时光','小小作品'];
 let state,page='home',filter='all',query='',category='',start=week(today()),toastTimer,draft,pending,busy=false;
 const library=makeLibrary({getState:()=>state,icon,esc,field,actions,modal,confirmUI,save,error,today,shift,week,id,render});
@@ -129,7 +130,7 @@ function home(){
  return `<section class="hero"><div><span class="date">${icon('calendar')}${long(t)}　星期${dayName(t)[1]}</span>
  <h1>${esc(c.name.length>6?c.name.slice(0,6)+'…':c.name)}的成长日记${icon('heart')}</h1>
  <p>${c.birth?age(c.birth):'把一家人的小事，慢慢记下来。'}</p>${add('growth','记一笔')}</div></section>
- <div class="grid"><section class="panel"><div class="line"><h2 class="heading">${icon('book')}最近记录</h2><div class="tabs">${['all','growth','outing'].map(k=>`<button data-filter="${k}" class="${filter===k?'on':''}">${types[k]||'全部'}</button>`).join('')}</div></div>
+ <div class="grid"><section class="panel"><div class="line feedHeader"><h2 class="heading">${icon('book')}最近记录</h2><div class="tabs">${['all','growth','outing'].map(k=>`<button data-filter="${k}" class="${filter===k?'on':''}">${types[k]||'全部'}</button>`).join('')}</div></div>
  ${list(records.slice(0,5))}${records.length>5?'<button class="soft wide" data-act="history">查看全部记录</button>':''}</section>
  <div class="side">${library.todayCard()}<section class="panel"><div class="line"><h2 class="heading orange">${icon('plan')}本周家庭计划</h2><button class="more" data-go="plan">查看全部</button></div>${planContent()}</section>
  <section class="panel"><div class="line"><h2 class="heading">${icon('map')}周末足迹</h2><button class="more" data-go="outing">查看全部</button></div><p class="sub">已打卡 ${out.length} 次，去过 ${new Set(out.map(x=>x.place)).size} 个地方</p>
@@ -140,10 +141,10 @@ function section(){
  const isPlan=page==='plan',arr=sorted().filter(x=>page==='history'||x.type===page),places=[...new Set(arr.map(x=>x.place))],opts=page==='growth'?tags:page==='history'?['growth','outing']:places;
  return `<div class="page"><div class="line"><div><h1>${types[page]||'全部记录'}</h1><p class="sub">${isPlan?'和家人一起，把计划变成回忆':page==='outing'?'打卡 '+arr.length+' 次 · '+places.length+' 个地点':'共 '+arr.length+' 条记录'}</p></div>${add(page==='history'?'growth':page,page==='outing'?'去打卡':isPlan?'新建计划':'记一笔')}</div>
  <section class="panel">${isPlan?`<div class="line"><div class="dateControl"><button class="icon" data-week="-7" aria-label="上一周">${icon('prev')}</button><b>${start.slice(0,4)}年${md(start)} – ${md(shift(start,6))}</b><button class="icon" data-week="7" aria-label="下一周">${icon('next')}</button></div><button class="soft" data-week="0">本周</button></div>${planContent()}`:
- `<div class="line filters"><input type="search" id="query" aria-label="搜索记录" placeholder="搜索标题、内容或日期" value="${esc(query)}"><select id="category" aria-label="筛选"><option value="">全部${page==='outing'?'地点':'分类'}</option>${opts.map(k=>`<option value="${esc(k)}" ${category===k?'selected':''}>${esc(page==='history'?types[k]:k)}</option>`).join('')}</select></div><div id="results">${results()}</div>`}</section></div>`
+ `<div class="line filters"><input type="search" autocomplete="off" enterkeyhint="search" id="query" aria-label="搜索记录" placeholder="搜索标题、内容或日期" value="${esc(query)}"><select id="category" aria-label="筛选"><option value="">全部${page==='outing'?'地点':'分类'}</option>${opts.map(k=>`<option value="${esc(k)}" ${category===k?'selected':''}>${esc(page==='history'?types[k]:k)}</option>`).join('')}</select></div><div id="results">${results()}</div>`}</section></div>`
 }
 function render(){
- $('nav').innerHTML=Object.entries(pages).map(([k,v])=>`<button data-go="${k}" class="${page===k?'on':''}" ${page===k?'aria-current="page"':''}>${icon(icons[k])}<span>${v}</span></button>`).join('');
+ $('nav').innerHTML=Object.entries(pages).map(([k,v])=>`<button data-go="${k}" aria-label="${v}" class="${page===k?'on':''}" ${page===k?'aria-current="page"':''}>${icon(icons[k])}<span class="navLong">${v}</span><span class="navShort">${shortNames[k]}</span></button>`).join('');
  $('#family').textContent=state.child.name+'的家';$('.family i').innerHTML=icon('down');
  main.innerHTML=(page==='home'?home():page==='library'?library.page():section())+`<div class="footer"><span id="status">${esc(network)}</span><button data-act="retry">刷新</button><button data-act="settings">家庭设置与迁移</button></div>`;
  if(page==='library')library.bind();
@@ -152,7 +153,7 @@ function render(){
 function modal(title,content,submit){
  sheet.innerHTML=`<div class="inner"><div class="line"><h2 id="dialogTitle">${title}</h2><button class="icon" aria-label="关闭" data-act="close">${icon('close')}</button></div>${submit?'<form autocomplete="off">':''}${content}<p role="alert" class="error"></p>${submit?'</form>':''}</div>`;
  sheet.setAttribute('aria-labelledby','dialogTitle');
- if(submit) $('form').onsubmit=e=>{e.preventDefault();submit(Object.fromEntries(new FormData(e.target)))};if(!sheet.open)sheet.showModal();sheet.scrollTop=0
+ if(submit) $('form').onsubmit=e=>{e.preventDefault();submit(Object.fromEntries(new FormData(e.target)))};if(!sheet.open)sheet.showModal();sheet.scrollTop=0;fitSheet()
 }
 function actions(text,extra=''){return `<div class="actions">${extra}<button type="button" class="secondary" data-act="close">取消</button><button class="primary">${text}</button></div>`}
 function field(label,key,val,opts=''){return `<label class="field"><span>${label}</span><input name="${key}" value="${esc(val)}" ${opts}></label>`}
@@ -177,9 +178,9 @@ function formUI(){
  ${field(isPlan?'计划内容':out?'活动名称':'标题','title',d.title,`required maxlength="60" placeholder="${isPlan?'例如，全家一起做早餐':out?'例如，湖边野餐':'今天发生了什么？'}"`)}
  ${out?field('打卡地点','place',d.place,'required maxlength="60" placeholder="公园、博物馆或游乐场…"'):''}
  ${grow?'<div class="row">'+dateField+tagField+'</div>':dateField}
- ${grow?`<div id="measures" class="row" ${d.tag==='身高体重'?'':'hidden'}>${field('身高（cm）','height',d.height,'type="number" step="0.1" min="1" max="260"')}${field('体重（kg）','weight',d.weight,'type="number" step="0.1" min="0.1" max="300"')}</div>`:''}
+ ${grow?`<div id="measures" class="row" ${d.tag==='身高体重'?'':'hidden'}>${field('身高（cm）','height',d.height,'type="number" inputmode="decimal" step="0.1" min="1" max="260"')}${field('体重（kg）','weight',d.weight,'type="number" inputmode="decimal" step="0.1" min="0.1" max="300"')}</div>`:''}
  <label class="field"><span>${isPlan?'计划备注':'记录详情'}（选填）</span><textarea name="body" maxlength="4000" placeholder="${isPlan?'有什么需要提前准备的？':'写下值得记住的小细节…'}">${esc(d.body)}</textarea></label>
- ${isPlan?'':'<div class="field">照片（最多 6 张）<div class="uploads"></div><input type="file" id="photos" hidden accept="image/*" multiple></div>'}
+ ${isPlan?'':'<div class="field">照片（最多 6 张）<div class="uploads"></div><input type="file" id="photos" hidden accept="image/*" multiple><input type="file" id="camera" hidden accept="image/*" capture="environment"></div>'}
  ${actions(isPlan?'保存计划':out?'保存打卡':'保存记录')}`,f=>{
  if(!f.title.trim()||(out&&!f.place.trim()))return error('请填写完整内容，不能只输入空格。');
  if(grow&&f.tag==='身高体重'&&!f.height&&!f.weight)return error('请填写身高或体重。');
@@ -189,7 +190,7 @@ function formUI(){
  })
  });
  if(grow)$('[name=tag]').onchange=e=>{$('#measures').hidden=e.target.value!=='身高体重';$('#measures').querySelectorAll('input').forEach(input=>input.disabled=$('#measures').hidden)};
- if(!isPlan){uploads();$('#photos').onchange=async e=>{
+ if(!isPlan){uploads();$('#photos').onchange=$('#camera').onchange=async e=>{
  const files=Array.from(e.target.files);e.target.value='';if(files.length+d.photos.length>6)return error('每条记录最多可以添加 6 张照片。');
  $('.error').textContent='正在处理照片…';let form=$('form');form.querySelectorAll('button').forEach(b=>b.disabled=true);
  try{for(let f of files){const p=await resize(f);if(form!==$('form'))return;d.photos.push(p)}$('.error').textContent=''}
@@ -198,7 +199,7 @@ function formUI(){
  }}
 }
 function uploads(){
- $('.uploads').innerHTML=draft.photos.map((v,i)=>`<div style="position:relative">${photo(v,'uploadPic')}<button type="button" class="icon" aria-label="移除第${i+1}张" data-remove="${i}">${icon('close')}</button></div>`).join('')+(draft.photos.length<6?'<button type="button" class="upload" aria-label="选择照片" data-act="upload">'+icon('camera')+'</button>':'')
+ $('.uploads').innerHTML=draft.photos.map((v,i)=>`<div style="position:relative">${photo(v,'uploadPic')}<button type="button" class="icon" aria-label="移除第${i+1}张" data-remove="${i}">${icon('close')}</button></div>`).join('')+(draft.photos.length<6?'<button type="button" class="upload" aria-label="选择照片" data-act="upload">'+icon('plus')+'相册</button><button type="button" class="upload camera" data-act="camera">'+icon('camera')+'拍照</button>':'')
 }
 async function resize(file){
  const url=URL.createObjectURL(file),img=new Image();img.src=url;
@@ -295,6 +296,7 @@ document.addEventListener('click',async e=>{
  case 'settings':return settings();
  case 'close':sheet.close();return;
  case 'upload':$('#photos').click();return;
+ case 'camera':$('#camera').click();return;
  case 'export':return exportFile();
  case 'legacy':try{const legacy=await readLegacy();if(sheet.open)prepareImport(legacy)}catch(e){error(e.message)}return;
  case 'import':$('#backup').click();return;
@@ -303,6 +305,22 @@ document.addEventListener('click',async e=>{
  }
 });
 sheet.addEventListener('click',e=>{if(e.target===sheet&&!busy)sheet.close()});
+// iOS Safari can pan the visual viewport instead of shrinking the layout
+// viewport when the keyboard opens. Keep the dialog within the visible area.
+function fitSheet(){
+ const v=window.visualViewport;
+ if(!v||!sheet.open||v.scale!==1)return;
+ sheet.style.setProperty('--visible-height',v.height+'px');
+ sheet.style.setProperty('--visible-bottom',Math.max(0,window.innerHeight-v.height-v.offsetTop)+'px');
+ const focused=document.activeElement;
+ if(focused?.matches('dialog input,dialog textarea,dialog select')){
+  const rect=focused.getBoundingClientRect();
+  const bounds=sheet.getBoundingClientRect();
+  if(rect.bottom>bounds.bottom-76||rect.top<bounds.top+60)focused.scrollIntoView({block:'center'});
+ }
+}
+window.visualViewport?.addEventListener('resize',fitSheet);
+window.visualViewport?.addEventListener('scroll',fitSheet);
 sheet.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
 sheet.addEventListener('close',()=>{if(!sheet.open){draft=pending=null;sheet.replaceChildren()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)init(true)});
