@@ -1,3 +1,4 @@
+import { DatePicker } from '@/components/ui/date-picker'
 import { useRef } from 'react'
 import { useForm } from '@tanstack/react-form'
 import { Download, Upload } from 'lucide-react'
@@ -39,14 +40,12 @@ export function Settings() {
       </form.Field>
       <form.Field name="birth">
         {(field) => (
-          <TextField
+          <DatePicker
             label="出生日期（选填）"
             name={field.name}
-            type="date"
-            min="1900-01-01"
             max={today()}
             value={field.state.value}
-            onChange={(e) => field.handleChange(e.target.value)}
+            onChange={field.handleChange}
           />
         )}
       </form.Field>

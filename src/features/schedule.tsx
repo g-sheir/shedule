@@ -1,3 +1,4 @@
+import { DatePicker } from '@/components/ui/date-picker'
 import { useState } from 'react'
 import { differenceInCalendarDays } from 'date-fns'
 import { Actions, Form, DeleteButton } from '@/components/forms'
@@ -70,24 +71,15 @@ export function Schedule({ bookId }: { bookId?: string }) {
         </div>
       </fieldset>
       <div className="row">
-        <TextField
-          label="开始日期"
-          name="first"
-          type="date"
-          required
-          min="1900-01-01"
-          value={first}
-          onChange={(e) => move(e.target.value)}
-        />
-        <TextField
+        <DatePicker label="开始日期" name="first" required value={first} onChange={move} />
+        <DatePicker
           label="结束日期"
           name="last"
-          type="date"
           required
           min={first}
           max={shift(first, 30)}
           value={last}
-          onChange={(e) => setLast(e.target.value)}
+          onChange={setLast}
         />
       </div>
       <div className="field">
@@ -145,6 +137,7 @@ export function Schedule({ bookId }: { bookId?: string }) {
 export function SessionEditor({ session: r }: { session: Reading }) {
   const { byBook, save } = useDiary()
   const { read } = useReader()
+  const [date, setDate] = useState(r.date)
   const b = byBook.get(r.bookId)?.book
   if (!b) return <p>找不到这本绘本，请刷新。</p>
   const path = 'readings/' + r.id
@@ -158,14 +151,7 @@ export function SessionEditor({ session: r }: { session: Reading }) {
       )}
       {b.note && <aside>{b.note}</aside>}
       <div className="row">
-        <TextField
-          label="讲读日期"
-          type="date"
-          name="date"
-          required
-          min="1900-01-01"
-          defaultValue={r.date}
-        />
+        <DatePicker label="讲读日期" name="date" required value={date} onChange={setDate} />
         <TextField label="讲读时间" type="time" name="time" required defaultValue={r.time} />
       </div>
       <TextArea label="共读心得（选填）" name="note" maxLength={1000} defaultValue={r.note} />

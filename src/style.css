@@ -701,6 +701,9 @@
   .field {
     @apply block mt-3.5 min-w-0 text-[0.9rem] font-medium;
   }
+  [data-slot='date-picker'] button {
+    -webkit-tap-highlight-color: transparent;
+  }
   .field > span {
     display: block;
     margin-bottom: 6px;
@@ -1348,7 +1351,6 @@
     .filters > * {
       min-height: 46px;
     }
-    input[type='date'],
     input[type='time'] {
       appearance: none;
       text-align: left;
@@ -1769,7 +1771,7 @@
     .dateControl b {
       max-width: 9em;
     }
-    .inner .row:has(input[type='date']) {
+    .inner .row:has([data-slot='date-picker']) {
       grid-template-columns: minmax(0, 1fr);
       gap: 0;
     }
@@ -2476,5 +2478,43 @@
   .sheet .inner > .line h2 {
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+}
+
+/* Keep all six calendar weeks accessible on short landscape screens. */
+@media (min-width: 480px) and (max-height: 500px) {
+  .calendar-panel {
+    display: grid;
+    width: min(480px, calc(100vw - 24px));
+    grid-template-columns: 1fr 142px;
+    grid-template-rows: auto 1fr;
+    column-gap: 14px;
+    padding: 10px 12px;
+  }
+  .calendar-panel .rdp-root {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+  .calendar-panel .calendar-heading,
+  .calendar-panel .calendar-actions {
+    grid-column: 2;
+  }
+  .calendar-panel .calendar-actions {
+    flex-direction: column-reverse;
+    justify-content: end;
+    gap: 8px;
+  }
+  .calendar-panel .calendar-actions button {
+    width: 100%;
+    margin: 0;
+  }
+  .calendar-panel [role='grid'] {
+    margin-top: 2px;
+  }
+  .calendar-panel [role='grid'] th {
+    height: 26px;
+  }
+  .calendar-panel [role='gridcell'] button {
+    width: min(35px, 11dvh);
+    height: min(35px, 11dvh);
   }
 }

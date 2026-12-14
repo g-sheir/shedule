@@ -44,6 +44,24 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await tap('.hero .primary');
  assert.equal(await loc('#camera').getAttribute('capture'),'environment');
  await sweep('entry');
+ assert.equal(await loc('input[type=date]').count(),0);
+ for(const [width,height] of [[320,568],[568,320],[1366,900],[390,844]]){
+   await page.setViewportSize({width,height});
+   await page.getByRole('button',{name:/记录日期/}).tap();
+   await page.getByRole('grid').waitFor();
+   await shot('calendar'+width);
+   const box=await page.getByRole('grid').boundingBox();
+   assert.ok(box.x>=0&&box.x+box.width<=width);
+   assert.ok(box.y>=0&&box.y+box.height<=height,'whole calendar fits at '+width);
+   if(width===390){
+     await page.getByRole('button',{name:'上个月'}).tap();
+     await page.getByRole('button',{name:'下个月'}).tap();
+     assert.equal(await page.getByRole('button',{name:'下个月'}).getAttribute('aria-disabled'),'true');
+   }
+   await page.getByRole('button',{name:'今天',exact:true}).tap();
+   await page.getByRole('grid').waitFor({state:'hidden'});
+   await loc('.sheet').waitFor();
+ }
  await tap('.sheet [data-act=close]');
  await tap('nav [data-go=library]');
  await sweep('emptyShelf');
@@ -70,6 +88,12 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await tap('[data-preset="1"]');
  await loc('#preview').getByText('预计共读 7 次').waitFor();
  await sweep('schedule');
+ await page.getByRole('button',{name:/结束日期/}).tap();
+ await page.getByRole('grid').waitFor();
+ await shot('endDate');
+ await page.getByRole('button',{name:'今天',exact:true}).tap();
+ await loc('#preview').getByText('预计共读 1 次').waitFor();
+ await tap('[data-preset="1"]');
  await save();
  await loc('.agendaItem').first().waitFor();
  assert.equal(await loc('.agendaItem').count(),7);

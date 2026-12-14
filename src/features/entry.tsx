@@ -1,3 +1,4 @@
+import { DatePicker } from '@/components/ui/date-picker'
 import { useState, useRef, type ChangeEvent } from 'react'
 import { Camera, Check, Leaf, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useDiary } from '@/lib/diary'
@@ -163,7 +164,17 @@ function EntryEditor({ kind, entry }: { kind: Kind; entry?: Entry }) {
         )
       }}
     >
-      {!entry && <Choices options={labels} value={type} group="type" onSelect={setType} />}
+      {!entry && (
+        <Choices
+          options={labels}
+          value={type}
+          group="type"
+          onSelect={(next) => {
+            if (next !== 'plan' && date > today()) setDate(today())
+            setType(next)
+          }}
+        />
+      )}
       <TextField
         label={plan ? '计划内容' : out ? '活动名称' : '标题'}
         name="title"
@@ -184,14 +195,12 @@ function EntryEditor({ kind, entry }: { kind: Kind; entry?: Entry }) {
         />
       </div>
       <div className={type === 'growth' ? 'row' : ''}>
-        <TextField
+        <DatePicker
           label={plan ? '计划日期' : out ? '出游日期' : '记录日期'}
           name="date"
-          type="date"
-          min="1900-01-01"
-          max={plan ? '9999-12-31' : today()}
+          max={plan ? undefined : today()}
           value={date}
-          onChange={(e) => setDate(e.target.value)}
+          onChange={setDate}
           required
         />
         {type === 'growth' && (

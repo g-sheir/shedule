@@ -30,7 +30,7 @@ npm run dev
 ## 技术栈和目录
 
 - TanStack Start 同时负责 React 页面和服务端路由。浏览器端通过 TanStack Query 加载家庭资料，按需读取绘本正文。页面导航使用 TanStack Router 的类型安全搜索参数。
-- `src/features/` 按成长记录、家庭计划、绘本和设置拆分业务。界面使用 React 19、TypeScript、Tailwind CSS 4、按项目主题修改的 shadcn/ui 按钮、Base UI、Lucide 和 Motion。通用组件在 `src/components/`。家庭资料使用 TanStack Form，路由和备份校验使用 Zod。
+- `src/features/` 按成长记录、家庭计划、绘本和设置拆分业务。界面使用 React 19、TypeScript、Tailwind CSS 4、按项目主题修改的 shadcn/ui 按钮、Base UI、Lucide 和 Motion。通用组件在 `src/components/`。日期选择器封装在 `src/components/ui/date-picker.tsx`，使用 React DayPicker 和 Base UI 弹层。家庭资料使用 TanStack Form，路由和备份校验使用 Zod。
 - `src/routes/api.$.ts` 将请求交给 `server/handler.server.ts`。本机启动器只提供静态文件和 TanStack Start 请求适配，前后端共用一个进程和端口。
 - `server/db/schema.ts` 和 `server/db/diary.ts` 定义 Drizzle 表结构和账号范围内的读写。批量共读安排及改期保留单条参数化 SQL，保证批量操作的原子性。历史 SQL 迁移继续有效。
 - `server/storage.mjs` 用本地 SQLite 和文件系统适配 D1/R2。已有数据库和照片可以直接继续使用。同步 SQLite 仅用于本机开发。
