@@ -4,3 +4,5 @@
 .env
 .dev.vars
 /.openai/
+/.diary-data/
+小芽时光-*.json
