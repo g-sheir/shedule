@@ -2,8 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
-import worker from '../dist/server/index.js';
-import {request} from '../client/cloud.js';
+import worker from '../server/index.js';
+import {request} from '../src/lib/cloud.js';
 
 function setup(){
  const db=new DatabaseSync(':memory:');
@@ -14,12 +14,13 @@ function setup(){
    prepare(sql){
     const q=db.prepare(sql);
     return {bind(...args){return {
+     raw:async()=>q.all(...args).map(Object.values),
      first:async()=>q.get(...args)??null,
      run:async()=>({meta:q.run(...args)}),
      all:()=>({results:q.all(...args)})
     }}}
    },
-   batch:async statements=>statements.map(s=>s.all())
+   batch:async statements=>Promise.all(statements.map(s=>s.all()))
   },
   BUCKET:{
    put:async(key,body)=>objects.set(key,{body}),
@@ -38,12 +39,8 @@ const sample={type:'growth',title:'学会游泳',body:'今天',tag:'第一次',d
 const path='/api/entries/event-1';
 const jpeg='data:image/jpeg;base64,'+Buffer.from('ffd8ffe000104a46494600010101006000600000ffd9','hex').toString('base64');
 
-test('build serves the complete UI and rejects unsigned and cross-origin writes',async()=>{
+test('API rejects unsigned and cross-origin writes',async()=>{
  const {api}=setup();
- for(const path of ['/','/cloud.js','/app.js','/style.css','/spring.png','/bud.svg']){
-  const res=await api(path);
-  assert.equal(res.status,200);assert.ok((await res.arrayBuffer()).byteLength>100);
- }
  assert.equal((await api('/api/diary','')).status,401);
  assert.equal((await api(path,'a','PUT',sample,'https://bad.example')).status,403);
  assert.equal((await api('/api/diary','a','POST',{})).status,405);
@@ -182,9 +179,10 @@ test('picture books generate per age group and retain their pages after metadata
   assert.equal((await put('own',saved)).status,400);
   assert.equal((await put('bad',{generate:{...generate,hero:'1'}})).status,400);
   assert.equal((await put('long',{generate:{mode:'custom',title:'长故事',hero:1,source:'字\n'.repeat(25)}})).status,400);
-  for(const asset of ['friends.webp','landscapes.webp']){
-    const res=await api('/'+asset);
-    assert.equal(res.headers.get('content-type'),'image/webp');
-    assert.equal(Buffer.from(await res.arrayBuffer()).toString('ascii',0,4),'RIFF');
-  }
+  const overview=await (await api('/api/overview')).json()
+  const summary=overview.books.find(b=>b.id==='own')
+  assert.equal(summary.pageCount,3)
+  assert.equal(summary.story.pages.length,1)
+  assert.deepEqual(await (await api('/api/books/own')).json(),renamed)
+  assert.equal((await api('/api/books/own','b')).status,404)
 });

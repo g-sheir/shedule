@@ -23,6 +23,13 @@ test('HTTP server persists the profile, entries and image bytes after restart',a
     headers:{'Content-Type':'application/json','X-Bud-Request':'1',Origin:origin},
     body:JSON.stringify(body)});
   await start();
+  for(const asset of ['/','/spring.png','/bud.svg','/friends.webp','/landscapes.webp']){
+    const res=await fetch(origin+asset)
+    assert.equal(res.status,200)
+    const bytes=Buffer.from(await res.arrayBuffer())
+    assert.ok(bytes.length>100)
+    if(asset.endsWith('.webp'))assert.equal(bytes.toString('ascii',0,4),'RIFF')
+  }
   const bytes=Buffer.from('ffd8ffe000104a46494600010101006000600000ffd9','hex');
   const photo='data:image/jpeg;base64,'+bytes.toString('base64');
   const path='/api/entries/test';

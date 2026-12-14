@@ -1,53 +1,77 @@
-import {makeLibrary,validLibrary} from '../client/library.js';
-import {test} from 'node:test';
-import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import vm from 'node:vm';
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { isolatedPage } from './browser.mjs'
 
-test('UI waits for server writes, restores photos, filters imports and refuses offline writes',async()=>{
- const elements={},events={};
- function node(name){return elements[name]??={
-   textContent:'',innerHTML:'',addEventListener(k,f){events[name+k]=f},
-   showModal(){this.open=true},setAttribute(){},close(){this.open=false},scrollIntoView(){},querySelectorAll(){return []}
- }}
- const server={child:{name:'宝贝',birth:'',rev:null},items:[]};
- let fail=false;
- const request=async(path,method='GET',data)=>{
-  if(fail)throw Error('网络中断');
-  if(method==='GET')return structuredClone(server);
-  if(path==='profile')return server.child={...data,rev:'1'};
-  if(method==='DELETE'){server.items=server.items.filter(x=>path!=='entries/'+x.id);return {deleted:path.split('/')[1]}}
-  const result={...data,rev:crypto.randomUUID()};
-  server.items=[result,...server.items.filter(x=>x.id!==result.id)];
-  return result;
- };
- const ctx=vm.createContext({
-  makeLibrary,validLibrary,document:{querySelector:node,addEventListener(k,f){events[k]=f}},request,
-  window:{scrollTo(){},addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},
-  crypto,FormData:function(){return Object.entries(ctx.fields)}
- });
- const src=readFileSync('client/app.js','utf8').replace(/^import .*?;\n/gm,'');
- const run=s=>vm.runInContext(s,ctx);
- await run(src);
- const click=dataset=>events.click({target:{closest:()=>({dataset})}});
- const submit=async data=>{ctx.fields=data;node('form').onsubmit({preventDefault(){},target:node('form')});await new Promise(resolve=>setImmediate(resolve))};
- assert.match(node('main').innerHTML,/设置资料与迁移/);
- await click({act:'settings'});await submit({name:'小叶',birth:'2021-04-06'});
- assert.match(node('main').innerHTML,/小叶的成长日记/);
- await click({act:'new',kind:'growth'});await submit({title:'坐稳',body:'今天',tag:'第一次',date:'2024-03-02'});
- await click({act:'new',kind:'outing'});await submit({title:'春游',place:'海边',body:'捡贝壳',date:'2024-03-03'});
- await click({act:'new',kind:'plan'});await submit({title:'读书',date:run('today()'),body:''});
- assert.equal(server.items.length,3);
- await click({check:server.items[0].id});assert.ok(server.items[0].done);
- assert.match(node('main').innerHTML,/100%/);
- await click({go:'outing'});assert.match(node('main').innerHTML,/捡贝壳/);
- await click({go:'home'});
- run("prepareImport({child:{name:'旧资料'},items:[...state.items,{...state.items[1],id:'old',photos:[1]},{...state.items[2],id:'example',demo:true}]})");
- assert.equal(run('pending.items.length'),1);
- await click({act:'restore'});assert.equal(server.items.length,4);assert.equal(server.items[0].photos[0],1);
- assert.equal(server.child.name,'小叶');
- await click({act:'new',kind:'growth'});fail=true;
- await submit({title:'网络失败',body:'测试',tag:'第一次',date:'2024-01-01'});
- assert.ok(node('dialog').open);assert.equal(server.items.length,4);
- assert.match(node('.error').textContent,/网络中断/);
-});
+test('profile, timeline, photo backup, plan completion and offline recovery in React', async (t) => {
+  const { page, origin } = await isolatedPage(t)
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const click = (label) => page.getByRole('button', { name: label, exact: true }).first().click()
+  const field = (name) => page.locator('.sheet [name=' + name + ']')
+  const closed = () => page.locator('.sheet').waitFor({ state: 'hidden' })
+  const save = async () => {
+    await page.locator('.sheet .primary').last().click()
+    await closed()
+  }
+  await page.goto(origin)
+  await click('设置资料与迁移')
+  await field('name').fill('小叶')
+  await field('birth').fill('2021-04-06')
+  await save()
+  await page.getByText('小叶的成长日记').waitFor()
+  await click('记一笔')
+  await field('title').fill('坐稳')
+  await field('tag').selectOption('第一次')
+  await page.locator('#photos').setInputFiles('public/bud.svg')
+  await page.locator('.uploadPic').waitFor()
+  await save()
+  await click('添加打卡')
+  await field('title').fill('春游')
+  await field('place').fill('海边')
+  await field('body').fill('捡贝壳')
+  await save()
+  await click('添加计划')
+  await field('title').fill('读书')
+  await save()
+  await page.locator('[data-check]').click()
+  await page.getByText('100%').waitFor()
+  await click('周末打卡')
+  await page.getByText('捡贝壳').waitFor()
+  await click('家庭设置与迁移')
+  const download = page.waitForEvent('download')
+  await click('下载记录与照片备份')
+  const { readFile } = await import('node:fs/promises')
+  const backup = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+  assert.equal(backup.items.length, 3)
+  const entry = backup.items.find((x) => x.type === 'growth')
+  assert.match(entry.photos[0], /^data:image\/jpeg;base64,/)
+  backup.items.push({ ...entry, id: 'old', photos: [1] }, { ...entry, id: 'example', demo: true })
+  backup.child.name = '旧资料'
+  await page
+    .locator('#backup')
+    .setInputFiles({
+      name: 'backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup)),
+    })
+  await page.getByText(/将导入 1 条记录/).waitFor()
+  await save()
+  const data = await (await page.request.get(origin + '/api/diary')).json()
+  assert.equal(data.child.name, '小叶')
+  assert.equal(data.items.length, 4)
+  assert.deepEqual(data.items.find((x) => x.id === 'old').photos, [1])
+  await click('记一笔')
+  await field('title').fill('网络失败')
+  await page.route('**/api/entries/*', (r) => r.abort())
+  await page.locator('.sheet .primary').click()
+  await page
+    .locator('.error')
+    .getByText(/连接失败/)
+    .waitFor()
+  assert.equal(await field('title').inputValue(), '网络失败')
+  assert.equal((await (await page.request.get(origin + '/api/diary')).json()).items.length, 4)
+  await page.unroute('**/api/entries/*')
+  await save()
+  await page.getByText('网络失败').waitFor()
+  assert.deepEqual(errors, [])
+})

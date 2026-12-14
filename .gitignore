@@ -6,3 +6,9 @@
 /.openai/
 /.diary-data/
 小芽时光-*.json
+/.tanstack/
+/.output/
+/output/playwright/
+/.playwright-cli/
+/.wrangler-*
+/.cloudflare/

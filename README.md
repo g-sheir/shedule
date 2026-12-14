@@ -14,27 +14,38 @@
 
 ## 在本机运行
 
-安装 Node.js 22.14 或更高版本，推荐 Node.js 24。项目仅使用内置模块，无需安装依赖。
+推荐 Node.js 24。首次运行或更新锁文件后安装依赖。
 
 ```sh
 git clone https://github.com/g-sheir/shedule.git
 cd shedule
-npm start
+npm ci
+npm run dev
 ```
 
-打开 http://127.0.0.1:3000 。如需更换端口，可设置环境变量 `PORT`。修改前端或后端代码后重新执行 `npm start` 以构建最新版本。
+打开 http://127.0.0.1:3000 。开发模式支持热更新，可用 `npm run dev -- --port 3001` 更换端口。要运行本机构建版，使用 `npm start`，默认也监听 3000，可用环境变量 `PORT` 覆盖。
 
 本地开发服务只监听 127.0.0.1，使用单个测试身份。数据保存在运行服务的电脑上，数据库为 `.diary-data/diary.sqlite`，照片位于 `.diary-data/photos/`。停止再启动后仍然保留。本地开发数据与线上独立，页面会显示“本机服务已同步”。请勿将开发端口转发到公网或用于多人共享。
 
+## 技术栈和目录
+
+- TanStack Start 同时负责 React 页面和服务端路由。浏览器端通过 TanStack Query 加载家庭资料，按需读取绘本正文。页面导航使用 TanStack Router 的类型安全搜索参数。
+- `src/features/` 按成长记录、家庭计划、绘本和设置拆分业务。界面使用 React 19、TypeScript、Tailwind CSS 4、按项目主题修改的 shadcn/ui 按钮、Base UI、Lucide 和 Motion。通用组件在 `src/components/`。家庭资料使用 TanStack Form，路由和备份校验使用 Zod。
+- `src/routes/api.$.ts` 将请求交给 `server/handler.server.ts`。本机启动器只提供静态文件和 TanStack Start 请求适配，前后端共用一个进程和端口。
+- `server/db/schema.ts` 和 `server/db/diary.ts` 定义 Drizzle 表结构和账号范围内的读写。批量共读安排及改期保留单条参数化 SQL，保证批量操作的原子性。历史 SQL 迁移继续有效。
+- `server/storage.mjs` 用本地 SQLite 和文件系统适配 D1/R2。已有数据库和照片可以直接继续使用。同步 SQLite 仅用于本机开发。
+
 ## 后端
 
-- `server/index.js` 提供 Cloudflare Worker 接口。私有站点网关负责登录，服务端只采用网关验证的用户 ID。
+- `server/index.js` 实现 API 业务逻辑。线上私有站点网关负责登录，服务端只采用网关验证的用户 ID。
 - `drizzle/` 存放顺序执行的 D1 数据库迁移。D1 绑定为 `DB`，私有 R2 存储桶绑定为 `BUCKET`。
 - 每次更新或删除都校验记录版本。两台设备同时修改同一条记录时，稍后提交的一方会收到 HTTP 409，需刷新核对。
 - 记录与照片响应均使用 `Cache-Control: private, no-store`。照片按账号和记录校验权限，存储桶无需开放公共访问。
 
 | 接口 | 用途 |
 | --- | --- |
+| GET /api/overview | 读取记录和绘本封面摘要 |
+| GET /api/books/:id | 按需读取一本绘本的完整内容 |
 | GET /api/diary | 读取当前账号的资料和记录 |
 | PUT /api/profile | 新建或修改孩子昵称、出生日期 |
 | PUT /api/entries/:id | 保存成长、计划或打卡记录，包括照片 |
@@ -45,24 +56,27 @@ npm start
 
 ## 前端与数据迁移
 
-- `client/` 包含中文界面、照片压缩、云端请求和备份迁移。首页有成长时间线、周计划进度和周末足迹。首次登录默认没有记录。
+- `src/` 包含中文界面、照片压缩、云端请求和备份迁移。首页有成长时间线、周计划进度和周末足迹。首次登录默认没有记录。
 - 新增和修改只在服务器确认后显示成功。页面启动、重新进入前台及联网恢复时重新读取，停留在页面时每分钟检查更新。离线时无法保存。
 - 在原设备、原网址打开右上角「家庭设置」，选择「迁移此浏览器中的旧版数据」，核对数量再确认。只有此操作会只读访问旧版 IndexedDB。新版不会向浏览器数据库、localStorage 或 sessionStorage 写入家庭资料。
 - 也可主动下载 JSON 备份，或从备份导入。导入略过示例、已有 ID 和已设置的孩子资料。中途断网可以重试。核对云端结果后，如需清理旧副本，可在原浏览器清除本站数据。备份内含家庭资料和照片，请私下保管。
 
 ## 构建
 
-使用 Node.js 22.14 及以上版本，不依赖第三方运行库。
+本机构建及检查
 
 ```sh
 npm run build
+npm run typecheck
 ```
 
-构建脚本将前端资源和后端打包为 `dist/server/index.js`，并复制 `drizzle/` 迁移脚本。部署时配置上文的两个绑定和可信身份网关，先按编号执行迁移。不要提交站点凭证、家庭备份或运行时数据。
+本机产物位于 `dist/client` 和 `dist/server/server.js`。Cloudflare 使用 `npm run build:worker`，产物写入 `.cloudflare/output/`。部署前在 `cloudflare.config.ts` 确认绑定对应实际使用的 D1 数据库与私有 R2 桶，先按编号执行未应用的 SQL 迁移，再接入可信身份网关。不要提交站点凭证、家庭备份或运行时数据。
 
 ## 自动化验证
 
-`npm test` 会先构建当前代码，然后使用 Node.js 内置测试框架运行检查。测试使用模拟页面、内存数据库以及独立的临时目录。HTTP 集成测试会重启本地服务，核对磁盘上的资料、记录和照片。整个测试过程不需要部署凭证，也不会写入线上数据库。
+先执行 `npx playwright install chromium` 安装浏览器，或设置 `CHROMIUM_PATH` 指向本地 Chrome。macOS 可自动使用标准安装路径下的 Google Chrome。
+
+`npm test` 会先构建当前代码，然后使用 Node.js 内置测试框架运行检查。测试使用真实浏览器页面、内存数据库以及独立的临时目录。HTTP 集成测试会重启本地服务，核对磁盘上的资料、记录和照片。整个测试过程不需要部署凭证，也不会写入线上数据库。
 
 覆盖账号隔离、登录校验、资料修改、成长记录、计划勾选、周末打卡、照片访问与清理、并发版本冲突、旧版导入去重及断网时的保存提示。
 
@@ -92,11 +106,9 @@ npm run build
 
 手机底部导航提供首页、成长、计划、绘本、周末五个入口。今日有共读安排时，首页会优先显示共读卡片。点击任务文字编辑，点圆圈勾选完成。手机端可从相册选取照片，或在支持的设备上调用后置相机。录入表单会根据可见高度调整，横屏或弹出键盘时可滚动到保存按钮。
 
-可选的移动端回归测试用 Playwright 在独立临时数据库上运行，覆盖 13 种窗口尺寸、两种绘本生成模式、翻页和编辑后重读、长书名、排期预览、打卡联动和低高度表单。首次运行前，在开发环境安装测试工具及浏览器。
+可选的移动端回归测试用 Playwright 在独立临时数据库上运行，覆盖 13 种窗口尺寸、两种绘本生成模式、翻页和编辑后重读、长书名、排期预览、打卡联动和低高度表单。
 
 ```sh
-npm install --no-save --package-lock=false playwright
-npx playwright install chromium
 npm run test:mobile
 ```
 

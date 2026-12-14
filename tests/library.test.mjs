@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {rotation,validLibrary,makeLibrary} from '../client/library.js';
+import {rotation,validLibrary} from '../src/lib/rotation.js';
 
 test('reading dates rotate in chosen order across weekends and year boundaries',()=>{
  const base={first:'2026-12-26',last:'2027-01-03',days:[0,6],books:['b','a'],time:'19:30'};
@@ -12,20 +12,11 @@ test('reading dates rotate in chosen order across weekends and year boundaries',
  assert.equal(rotation({...base,last:base.first}).length,1);
  assert.equal(rotation({...base,first:'2024-02-29',last:'2024-02-29',days:[4]})[0].date,'2024-02-29');
 });
-test('book and plan views use the same completion record and valid backups',()=>{
+test('library backup requires a matching book for every session',()=>{
  const book={id:'a',title:'星星',author:'',note:''};
  const reading={id:'r',bookId:'a',date:'2026-12-14',time:'20:00',note:'',done:false};
  const data={books:[book],readings:[reading]};
  assert.ok(validLibrary({}));
  assert.ok(validLibrary(data));
  assert.ok(!validLibrary({...data,books:[]}));
- const ui=makeLibrary({getState:()=>data,icon:()=>'',esc:x=>x,today:()=>reading.date,
-  save:(path,r)=>{assert.equal(path,'readings/r');Object.assign(reading,r)}});
- assert.equal(ui.tasks()[0].type,'plan');
- assert.match(ui.todayCard(),/星星/);
- ui.click({readcheck:'r'});
- assert.equal(ui.tasks()[0].done,true);
- assert.match(ui.todayCard(),/aria-checked="true"/);
- ui.click({readcheck:'r'});
- assert.equal(reading.done,false);
 });

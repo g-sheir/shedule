@@ -1,3 +1,4 @@
+import {Problem,requireThat,text} from './validation.js'
 // Page descriptions contain only plain text and indices into the illustrated scene set.
 // Keep indices stable so generated books and backups retain their original artwork.
 const animals=['小兔','小熊','小狐狸'];
@@ -141,3 +142,5 @@ function generateBook(spec){
   if(message)pages.push({scene:11,pose:3,prop:0,companion:0,copy:message});
   return {title:text(spec.title??'',80)||title,author:'小芽原创',story:cleanStory({hero,friend,pages,question})};
 }
+
+export {cleanStory,generateBook}
