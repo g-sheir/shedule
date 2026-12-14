@@ -1,3 +1,4 @@
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { TimePicker } from '@/components/ui/time-picker'
 import { DatePicker } from '@/components/ui/date-picker'
 import { useState } from 'react'
@@ -57,7 +58,7 @@ export function Schedule({ bookId }: { bookId?: string }) {
     >
       <fieldset className="choices">
         <legend>按勾选顺序轮流讲读</legend>
-        <div className="bookChoices">
+        <ScrollArea className="bookChoices" label="选择讲读绘本">
           {books.map((b) => (
             <label key={b.id}>
               <CheckInput
@@ -69,7 +70,7 @@ export function Schedule({ bookId }: { bookId?: string }) {
               <small>{ids.indexOf(b.id) + 1 || ''}</small>
             </label>
           ))}
-        </div>
+        </ScrollArea>
       </fieldset>
       <div className="row">
         <DatePicker label="开始日期" name="first" required value={first} onChange={move} />
@@ -106,13 +107,17 @@ export function Schedule({ bookId }: { bookId?: string }) {
         {slots.length ? (
           <>
             <b>预计共读 {slots.length} 次</b>
-            <div className="previewList">
+            <ScrollArea
+              className="mt-1.5 max-h-28"
+              contentClassName="previewList"
+              label="共读计划预览"
+            >
               {slots.map((r) => (
                 <div key={r.date}>
                   {shortDay(r.date)} {weekday(r.date)} · 《{byBook.get(r.bookId)?.book.title}》
                 </div>
               ))}
-            </div>
+            </ScrollArea>
           </>
         ) : !ids.length ? (
           '请至少选择一本书'

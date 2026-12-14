@@ -1,3 +1,4 @@
+import { ScrollArea } from './scroll-area'
 import { lazy, Suspense, useState, useId, useSyncExternalStore } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { Popover } from '@base-ui/react/popover'
@@ -56,7 +57,12 @@ export function DatePicker({
     </Button>
   )
   const content = (
-    <>
+    <ScrollArea
+      className="max-h-[inherit]"
+      viewportClassName="overscroll-contain"
+      contentClassName="calendar-panel px-4 pb-4 pt-3"
+      label={label}
+    >
       <div className="calendar-heading mb-2 flex items-center justify-between">
         <span className="text-sm font-medium text-[#627066]">{label}</span>
         <Button aria-label="关闭日历" size="icon" onClick={() => setOpen(false)}>
@@ -83,10 +89,10 @@ export function DatePicker({
           今天
         </Button>
       </div>
-    </>
+    </ScrollArea>
   )
   const panel =
-    'calendar-panel w-[min(332px,calc(100vw-24px))] overflow-y-auto overscroll-contain rounded-[20px] bg-white px-4 pb-4 pt-3 shadow-[0_8px_42px_#24352930] ring-1 ring-[#e4ecdf] outline-none'
+    'calendar-surface w-[min(332px,calc(100vw-24px))] overflow-hidden rounded-[20px] bg-white shadow-[0_8px_42px_#24352930] ring-1 ring-[#e4ecdf] outline-none'
   return (
     <div className="field" data-slot="date-picker">
       <span id={title}>{label}</span>

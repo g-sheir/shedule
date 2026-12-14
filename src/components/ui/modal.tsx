@@ -1,3 +1,4 @@
+import { ScrollArea } from './scroll-area'
 import { Dialog } from '@base-ui/react/dialog'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
@@ -56,7 +57,12 @@ export function Modal({
       <Dialog.Portal>
         <Dialog.Backdrop className="sheetBackdrop" />
         <Dialog.Popup ref={ref} className="sheet" aria-busy={busy}>
-          <div className="inner">
+          <ScrollArea
+            className="sheet-scroll max-h-[inherit]"
+            viewportClassName="sheet-viewport overscroll-contain"
+            contentClassName="inner"
+            label={title}
+          >
             <div className="line">
               <Dialog.Title>{title}</Dialog.Title>
               <Button
@@ -75,7 +81,7 @@ export function Modal({
             <p className="error" role="alert">
               {message || (busy ? '正在处理，请稍候…' : '')}
             </p>
-          </div>
+          </ScrollArea>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

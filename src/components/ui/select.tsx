@@ -1,3 +1,4 @@
+import { ScrollArea } from './scroll-area'
 import { Select as Base } from '@base-ui/react/select'
 import { Check, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -79,7 +80,12 @@ export function Select<T extends string | number>({
           className="z-[70]"
         >
           <Base.Popup className="min-w-[max(var(--anchor-width),110px)] max-w-[calc(100vw-16px)] overflow-hidden rounded-xl bg-white text-base text-ink shadow-[0_8px_32px_#24352926] ring-1 ring-[#dce4d9] outline-none">
-            <Base.List className="max-h-[min(var(--available-height),17rem)] overflow-y-auto overscroll-contain p-1 outline-none">
+            <ScrollArea
+              className="max-h-[min(var(--available-height),17rem)]"
+              viewport={<Base.List tabIndex={-1} />}
+              viewportClassName="overscroll-contain outline-none"
+              contentClassName="p-1"
+            >
               {options.map((item) => (
                 <Base.Item
                   key={item.value}
@@ -93,7 +99,7 @@ export function Select<T extends string | number>({
                   </Base.ItemIndicator>
                 </Base.Item>
               ))}
-            </Base.List>
+            </ScrollArea>
           </Base.Popup>
         </Base.Positioner>
       </Base.Portal>

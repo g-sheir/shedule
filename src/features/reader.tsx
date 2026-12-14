@@ -161,7 +161,7 @@ export default function Reader({ book, session, at }: ReaderProps) {
     return () => window.removeEventListener('keydown', keydown, true)
   }, [count])
   useEffect(() => {
-    reader.current?.closest('.sheet')?.scrollTo(0, 0)
+    reader.current?.closest('[data-slot="scroll-area-viewport"]')?.scrollTo(0, 0)
   }, [index])
   return (
     <div className="reader" ref={reader}>
