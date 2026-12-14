@@ -281,7 +281,7 @@ document.addEventListener('click',async e=>{
  if(!state)return;
 
  if(a.go)return nav(a.go);
- if(a.act==='libraryDelete'||['shelf','library','arrange','book','editbook','preset','session','readcheck','dropbook','dropread'].some(k=>a[k]!==undefined))return library.click(a);
+ if(a.act==='libraryDelete'||['story','readbook','turn','shelf','library','arrange','book','editbook','preset','session','readcheck','dropbook','dropread'].some(k=>a[k]!==undefined))return library.click(a);
  if(a.filter){filter=a.filter;render();return}
  if(a.week){start=+a.week?shift(start,+a.week):week(today());render();return}
  if(a.open)return show(get(a.open));
@@ -323,6 +323,7 @@ function fitSheet(){
 }
 window.visualViewport?.addEventListener('resize',fitSheet);
 window.visualViewport?.addEventListener('scroll',fitSheet);
+sheet.addEventListener('keydown',library.keydown);
 sheet.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
 sheet.addEventListener('close',()=>{if(!sheet.open){draft=pending=null;sheet.replaceChildren()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)init(true)});

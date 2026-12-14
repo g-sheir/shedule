@@ -33,7 +33,7 @@ nav button {white-space:nowrap}
   box-shadow:0 2px 0 #fff,0 4px 0 #d9d4c3,0 6px 8px #32260b0d;
 }
 .cover:after {content:"";position:absolute;inset:0 auto 0 0;width:7%;background:#14211d22;border-right:2px solid #fffcdd66}
-.cover svg {width:100%;height:auto}
+.cover > svg {width:100%;height:auto}
 .cover-0 {background:#c6e5ce}
 .cover-1 {background:#596899}
 .cover-2 {background:#fad5b9}
@@ -304,4 +304,132 @@ input[type=checkbox] {width:20px;height:20px;flex:none;padding:0;accent-color:va
   .dateControl b span:last-child {font-size:clamp(.75rem,3.6vw,.91rem)}
   .readingTask .taskText span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
   .todayBooks .taskText {min-width:0}
+}
+
+/* Generated picture books. All composites reference the two local illustration sheets. */
+.storyArt {
+  width:100%;aspect-ratio:4/3;position:relative;display:block;isolation:isolate;
+  overflow:hidden;border-radius:17px;background:#f8edcf;user-select:none;
+}
+.landscape {position:absolute;inset:-1%;background:url(landscapes.webp) no-repeat;background-size:300% 400%}
+.figure {position:absolute;display:block;aspect-ratio:1;bottom:8%;filter:drop-shadow(0 3px 2px #49271826)}
+.figure:before {content:'';width:70%;height:9%;position:absolute;bottom:0;left:16%;border-radius:50%;background:#35261e40;filter:blur(3px)}
+.actor {display:block;background:url(friends.webp) no-repeat;background-size:400% 300%;aspect-ratio:1;clip-path:inset(.4% .8% .8% .8%)}
+.figure .actor {width:100%}
+.mirrored .figure,.figure.pal {transform:scaleX(-1)}
+.figure.pal {right:7%;width:37%;bottom:10%}
+.storyProp {position:absolute;width:20%;height:auto;right:21%;top:22%;filter:drop-shadow(0 2px 3px #7e4d2050)}
+.mirrored .storyProp {left:19%;right:auto}
+.prop1 {top:3%;width:28%;transform:rotate(20deg)}
+.prop4,.prop2,.prop7 {width:17%;top:auto;bottom:7%;right:31%}
+.duo .storyProp {right:42%}
+.mirrored .prop4,.mirrored .prop2,.mirrored .prop7 {left:32%}
+.prop5 {filter:drop-shadow(0 0 10px #fff7a6);width:13%}
+.prop6 {width:41%;right:34%;top:1%;transform:rotate(15deg)}
+.shelfItem {min-width:0}
+.shelfItem .bookCard {width:100%}
+.bookInfo {font-size:.875rem;font-weight:600;color:var(--green);min-height:44px}
+.illustrated {overflow:hidden;aspect-ratio:4/3}
+.illustrated .storyArt {border-radius:0}
+.bookDetail .illustrated {width:110px}
+.readNow {margin:0 0 10px}
+.readNow+.primary {background:#edf4eb;color:var(--green)}
+.openFromPlan {padding:6px 11px;white-space:nowrap}
+.createBanner {
+  display:flex;align-items:center;position:relative;isolation:isolate;overflow:hidden;
+  padding:26px 30px;background:#eff4df;border-radius:22px;min-height:180px;margin-bottom:15px;
+}
+.createBanner h2 {font-size:1.53rem;color:#345537}
+.createBanner p {margin:5px 0 16px;color:#586850;font-size:.94rem}
+.createBanner .storyArt {position:absolute;right:0;top:0;height:100%;width:54%;border-radius:0;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 28%)}
+.createBanner .figure {width:auto!important;height:70%;left:26%!important}
+.createBanner .pal {left:auto!important;right:6%;height:66%}
+#creationPreview,#pagePreview {margin:10px auto 16px;max-width:265px}
+#creationPreview .storyArt {aspect-ratio:1.9}
+#creationPreview .figure {width:39%!important;left:32%!important}
+.heroChoice {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.heroChoice label {position:relative}
+.heroChoice input {position:absolute;opacity:0;inset:0;cursor:pointer;height:100%;margin:0}
+.heroChoice label>span {
+  display:flex;align-items:center;gap:4px;justify-content:center;min-height:48px;
+  border-radius:13px;background:#faf9f4;font-size:.9rem;border:1px solid #f2efe6;
+}
+.heroChoice label>span .actor {width:33px}
+.heroChoice input:checked+span {color:var(--green);font-weight:600;border-color:#69a577;background:#eef6eb}
+.heroChoice input:focus-visible+span {outline:2px solid var(--green)}
+#manuscript textarea {height:144px}
+dialog:has(.reader) {width:min(960px,95vw);max-height:94dvh;background:#fffdf6}
+dialog:has(.reader) .inner {padding:0 24px 16px}
+dialog:has(.reader) .inner>.line:first-child {
+  background:#fffdf6;padding:12px 0;margin:0;border:0;position:static;
+}
+dialog:has(.reader) h2 {display:block;font-size:1.13rem;overflow-wrap:anywhere}
+.spread {display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:28px;align-items:center;touch-action:pan-y pinch-zoom}
+.storyWords {padding:10px 14px 10px 0;min-width:0}
+.storyWords p {font-family:"Songti SC","Noto Serif CJK SC",serif;font-size:clamp(1.18rem,1.6vw,1.4rem);line-height:1.95;color:#3c3021;overflow-wrap:anywhere;white-space:pre-wrap}
+.storyIndex {display:flex;align-items:center;justify-content:space-between;font-size:.86rem;color:#7a725e;margin-bottom:5px}
+.storyIndex button {min-height:44px;gap:5px}
+.inner .storyWords aside {font-size:1rem;line-height:1.7;overflow-wrap:anywhere}
+.storyWords aside b {display:block;font-size:.9rem;margin-bottom:5px}
+.turns {display:flex;align-items:center;gap:10px;justify-content:space-between;padding:17px 0 0}
+.turns button {min-height:46px;min-width:112px;font-size:1rem}
+.turns button[aria-disabled=true] {opacity:.48;cursor:default}
+.turns select {background-color:transparent;border:0;min-height:44px;font-size:1rem;color:#675e4d;font-variant-numeric:tabular-nums}
+.sr {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+@media(max-width:799px){
+  .createBanner {min-height:154px;padding:19px;border-radius:18px}
+  .createBanner h2 {font-size:1.24rem}
+  .createBanner p {font-size:.875rem;max-width:16em;margin:5px 0 12px}
+  .createBanner .figure {height:58%}
+  .createBanner .pal {height:49%}
+  .createBanner .primary {min-height:44px;padding:8px 16px}
+  .openFromPlan {padding:5px 9px}
+  dialog:has(.reader) {
+    width:100%;max-height:var(--visible-height,100dvh);height:var(--visible-height,100dvh);
+    border-radius:0;margin:0;scroll-padding-bottom:90px;
+  }
+  dialog:has(.reader) .inner {
+    padding:env(safe-area-inset-top) max(15px,env(safe-area-inset-right)) 0 max(15px,env(safe-area-inset-left));
+    display:flex;min-height:100%;flex-direction:column;
+  }
+  dialog:has(.reader) .inner>.line:first-child {padding:6px 0}
+  .reader {display:flex;flex-direction:column;flex:1}
+  .spread {flex:1;gap:15px}
+  .storyWords {padding:0 3px 12px}
+  .storyWords p {font-size:1.2rem;line-height:1.78}
+  .turns {
+    position:sticky;bottom:0;background:#fffdf6;border-top:1px solid #eee7d6;
+    padding:10px 0 calc(10px + env(safe-area-inset-bottom));gap:4px;z-index:2;
+  }
+  .turns button {padding:9px 15px;min-width:94px}
+}
+@media(max-width:650px) and (orientation:portrait), (max-width:500px){
+  .createBanner>div {width:55%}
+  .createBanner p {max-width:10em;text-wrap:balance}
+  .createBanner .figure {left:20%!important;height:48%}
+  .createBanner .pal {right:0;left:auto!important;height:39%}
+  .createBanner .storyArt {width:54%;mask-image:linear-gradient(90deg,transparent,#000 29%)}
+  .createBanner .landscape {width:auto;aspect-ratio:4/3;right:0;left:auto}
+  .spread {display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px}
+  .spread .storyArt {max-width:min(100%,58vh);margin:0 auto;flex:none}
+  .turns button {min-width:0;padding-inline:14px;font-size:.94rem}
+  .turns select {padding-left:5px;padding-right:29px;background-position:right 5px center}
+}
+@media(max-width:360px){
+  .createBanner h2 {font-size:1rem}
+  .createBanner>div {width:58%}
+  .createBanner .figure {height:40%}
+  .createBanner .pal {height:35%}
+  .heroChoice label>span {font-size:.81rem;gap:2px}
+  .heroChoice label>span .actor {width:26px}
+  .storyWords p {font-size:1.09rem}
+  .turns button {padding:7px 10px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  dialog:has(.reader) {width:100%;height:100dvh;max-height:100dvh;border-radius:0}
+  .reader .spread {align-items:start}
+  .reader .storyArt {max-width:calc((100dvh - 110px)*1.333);margin:auto}
+  .reader .storyWords p {font-size:1.04rem;line-height:1.65}
+  .reader .turns {padding:5px 0 calc(5px + env(safe-area-inset-bottom))}
+  .reader .turns button {min-height:42px}
 }

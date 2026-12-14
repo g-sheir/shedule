@@ -1,6 +1,6 @@
 import {existsSync} from "node:fs";
 import {readFile,writeFile,cp,mkdir} from 'node:fs/promises';
-const files={'friends.webp':'image/webp','landscapes.webp':'image/webp','library.js':'text/javascript; charset=utf-8','index.html':'text/html; charset=utf-8','cloud.js':'text/javascript; charset=utf-8','app.js':'text/javascript; charset=utf-8','style.css':'text/css; charset=utf-8','spring.png':'image/png','bud.svg':'image/svg+xml'};
+const files={'story-view.js':'text/javascript; charset=utf-8','friends.webp':'image/webp','landscapes.webp':'image/webp','library.js':'text/javascript; charset=utf-8','index.html':'text/html; charset=utf-8','cloud.js':'text/javascript; charset=utf-8','app.js':'text/javascript; charset=utf-8','style.css':'text/css; charset=utf-8','spring.png':'image/png','bud.svg':'image/svg+xml'};
 const assets={};
 for(const [name,type] of Object.entries(files)){
  const data=await readFile('client/'+name);

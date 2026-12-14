@@ -1,3 +1,4 @@
+import {art,makeReader} from './story-view.js';
 // Dates are local calendar days. Noon avoids crossing dates at DST boundaries.
 const asDate=s=>new Date(s+'T12:00:00');
 const byTime=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
@@ -45,7 +46,9 @@ export function makeLibrary({getState,icon,esc,field,actions,modal,confirmUI,sav
   const books=()=>getState().books;
   const readings=()=>getState().readings;
   const findBook=key=>books().find(b=>b.id===key);
-  const cover=b=>illustration(books().length-1-books().indexOf(b));
+  const cover=b=>b.story?`<span class="cover illustrated">${art(b.story)}</span>`:illustration(books().length-1-books().indexOf(b));
+  const reset=()=>{tab='shelf';term=''};
+  const reader=makeReader({getState,icon,esc,field,actions,modal,save,id,error,arrange:openSchedule,reset});
   const findSession=key=>readings().find(r=>r.id===key);
   const forBook=key=>readings().filter(r=>r.bookId===key).sort(byTime);
   let tab='shelf',term='',deletion,selected,preview;
@@ -59,6 +62,7 @@ export function makeLibrary({getState,icon,esc,field,actions,modal,confirmUI,sav
     return `<div class="task readingTask ${r.done?'done':''}">
       <button class="check" role="checkbox" aria-checked="${r.done}" aria-label="${r.done?'取消完成':'已讲'}《${esc(title)}》" data-readcheck="${r.id}">${icon('check')}</button>
       <button class="taskText" data-session="${r.id}"><span>${esc('共读《'+title+'》')}</span><time datetime="${r.date}T${r.time}">${when} ${r.time}</time></button>
+      ${findBook(r.bookId)?.story?`<button class="soft openFromPlan" data-readbook="${r.bookId}" data-eventid="${r.id}">阅读</button>`:''}
     </div>`;
   }
   function todayCard(){
@@ -76,9 +80,10 @@ export function makeLibrary({getState,icon,esc,field,actions,modal,confirmUI,sav
     if(!matches.length)return '<div class="empty">没有找到这本绘本</div>';
     return `<div class="shelf">${matches.map(b=>{
       const list=forBook(b.id),total=list.filter(r=>r.done).length,next=list.find(r=>!r.done);
-      return `<button class="bookCard" data-book="${b.id}">${cover(b)}
-      <strong>${esc(b.title)}</strong><span class="bookAuthor">${esc(b.author||'作者未填写')}</span>
-      <span class="bookCount">${total?'已讲 '+total+' 次':'未讲过'}${next?' · '+shortDay(next.date):''}</span></button>`;
+      return `<div class="shelfItem"><button class="bookCard" ${b.story?'data-readbook':'data-book'}="${b.id}">${cover(b)}
+      <strong>${esc(b.title)}</strong><span class="bookAuthor">${b.story?b.story.pages.length+' 页 · 在线阅读':esc(b.author||'作者未填写')}</span>
+      <span class="bookCount">${total?'已讲 '+total+' 次':'未讲过'}${next?' · '+shortDay(next.date):''}</span></button>
+      ${b.story?`<button class="bookInfo" data-book="${b.id}">详情与排期</button>`:''}</div>`;
     }).join('')}</div>`;
   }
   function agenda(){
@@ -95,6 +100,10 @@ export function makeLibrary({getState,icon,esc,field,actions,modal,confirmUI,sav
     return `<div class="page library">
       <div class="line"><div><h1>绘本馆</h1><p class="sub">藏书 ${books().length} 本 · 已共读 ${readings().filter(x=>x.done).length} 次</p></div>
       <button class="primary" data-library="new">${icon('plus')}添加绘本</button></div>
+      <section class="createBanner">
+        <div><h2>今天讲个新故事</h2><p>选主题创作，或为自己的故事配图</p><button class="primary" data-story="create">${icon('book')}生成绘本</button></div>
+        ${art({hero:0,friend:2,pages:[{scene:7,pose:0,companion:3,prop:0,copy:''}]})}
+      </section>
       <section class="readingBanner">
         <div><b>本周共读</b><p>已讲 <strong>${count}</strong> / ${sessions.length} 次</p>
         <div class="meter"><span style="width:${sessions.length?count/sessions.length*100:0}%"></span></div></div>
@@ -102,7 +111,7 @@ export function makeLibrary({getState,icon,esc,field,actions,modal,confirmUI,sav
       </section>
       <section class="panel">
        <div class="tabs libraryTabs">${Object.entries({shelf:'我的书架',upcoming:'待讲计划',history:'已讲记录'}).map(([k,v])=>`<button aria-pressed="${tab===k}" class="${tab===k?'on':''}" data-shelf="${k}">${v}</button>`).join('')}</div>
-       ${!hasBooks?`<div class="empty newShelf"><div class="miniShelf">${[0,1,3].map(illustration).join('')}</div><b>把第一本绘本放上书架</b><p class="note">选好故事，就可以安排每天的共读时间。</p><button class="soft" data-library="new">添加第一本绘本</button></div>`:
+       ${!hasBooks?`<div class="empty newShelf"><div class="miniShelf">${[0,1,3].map(illustration).join('')}</div><b>书架还空着</b><p class="note">生成一本可以翻阅的故事，或录入家里的纸质书。</p><button class="soft" data-library="new">录入纸质书</button></div>`:
        tab==='shelf'?`<input id="bookSearch" type="search" autocomplete="off" aria-label="搜索绘本" placeholder="搜索书名或作者" value="${esc(term)}"><div id="shelf">${shelf()}</div>`:agenda()}
       </section></div>`;
   }
@@ -130,6 +139,7 @@ export function makeLibrary({getState,icon,esc,field,actions,modal,confirmUI,sav
     modal('绘本详情',`<div class="bookDetail">${cover(b)}<div><h3>${esc(b.title)}</h3>
       <p class="note">${esc(b.author)}</p><span class="tag">已讲 ${done.length} 次</span></div></div>
       ${b.note?'<p class="bodyText">'+esc(b.note)+'</p>':''}
+      ${b.story?`<button class="primary wide readNow" data-readbook="${b.id}">${icon('book')}在线阅读 · ${b.story.pages.length} 页</button>`:''}
       <button class="primary wide" data-arrange="${b.id}">${icon('calendar')}安排这本书</button>
       ${pending.length?'<h3>待讲计划</h3>'+pending.map(r=>task(r)).join(''):''}
       ${done.length?'<h3>已讲记录</h3>'+done.reverse().map(r=>task(r)).join(''):''}
@@ -138,7 +148,7 @@ export function makeLibrary({getState,icon,esc,field,actions,modal,confirmUI,sav
   }
   function editSession(r){
     const b=findBook(r.bookId);
-    modal('共读详情',`<h3>《${esc(b.title)}》</h3>${b.note?'<aside>'+esc(b.note)+'</aside>':''}
+    modal('共读详情',`<h3>《${esc(b.title)}》</h3>${b.story?`<button type="button" class="soft" data-readbook="${b.id}" data-eventid="${r.id}">在线阅读</button>`:''}${b.note?'<aside>'+esc(b.note)+'</aside>':''}
       <div class="row">${field('讲读日期','date',r.date,'type="date" required min="1900-01-01"')}${field('讲读时间','time',r.time,'type="time" required')}</div>
       ${note('共读心得',r.note)}
       <label class="finishRead"><input name="done" type="checkbox" ${r.done?'checked':''}>已讲完这次故事</label>
@@ -205,6 +215,7 @@ export function makeLibrary({getState,icon,esc,field,actions,modal,confirmUI,sav
       });
   }
   function click(a){
+    if(a.readbook||a.story||a.turn)return reader.click(a);
     if(a.shelf){tab=a.shelf;render();return}
     if(a.library==='new')return editBook();
     if(a.library==='schedule'||a.arrange)return openSchedule(a.arrange);
@@ -225,5 +236,5 @@ export function makeLibrary({getState,icon,esc,field,actions,modal,confirmUI,sav
     }
     if(a.act==='libraryDelete')return save(deletion.path,{rev:deletion.rev},'已删除',null,'DELETE');
   }
-  return {page,bind,tasks,task,todayCard,click,reset(){tab='shelf';term=''}};
+  return {page,bind,tasks,task,todayCard,click,reset,keydown:reader.keydown};
 }
