@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS profiles (
+  owner TEXT PRIMARY KEY NOT NULL,
+  nickname TEXT NOT NULL,
+  birthday TEXT NOT NULL DEFAULT '',
+  revision TEXT NOT NULL
+);
