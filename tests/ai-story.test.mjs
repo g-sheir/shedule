@@ -22,6 +22,7 @@ test('AI stories use the selected animal and age without sending unrelated house
     [0, 'little', '2–3 岁'],
     [1, 'middle', '4–6 岁'],
     [2, 'older', '7 岁以上'],
+    [3, 'middle', '4–6 岁'],
   ]) {
     const message = '亲爱的宝贝，祝你生日快乐。'
     const book = await generateAiBook(
@@ -36,10 +37,10 @@ test('AI stories use the selected animal and age without sending unrelated house
       },
       async ({ system, prompt }) => {
         assert.ok(system.includes(reader))
-        const names = ['小兔', '小熊', '小狐狸']
+        const names = ['小兔', '小熊', '小狐狸', '小鸭子']
         assert.deepEqual(JSON.parse(prompt), {
           hero: names[hero],
-          friend: names[(hero + 1) % 3],
+          friend: names[(hero + 1) % names.length],
           name: '果果',
           idea: spec.prompt,
         })
@@ -67,7 +68,7 @@ test('invalid AI story input fails locally before any provider request', async (
   for (const patch of [
     { mode: 'custom' },
     { hero: -1 },
-    { hero: 3 },
+    { hero: 4 },
     { hero: '1' },
     { hero: 0.5 },
     { age: 'toString' },

@@ -145,13 +145,15 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await tap('[data-shelf=history]');
  await page.getByText('想再讲一遍。').waitFor();
  await tap('[data-story=create]');
+ await page.getByRole('radio',{name:'小鸭子'}).check();
+ assert.match(await loc('#creationPreview .actor').evaluate(el=>getComputedStyle(el).backgroundImage),/duckling\.webp/);
  await sweep('creator');
  await loc('[name=name]').fill('小米');
  await pick('故事主题','鼓起勇气');
  await pick('适读年龄','4–6 岁');
  await tap('.sheet .actions .primary');
  await loc('.spread .storyWords').waitFor();
- assert.match(await loc('.storyWords p').innerText(),/小米/);
+ assert.match(await loc('.storyWords p').innerText(),/小鸭子小米/);
  await sweep('story');
  await tap('[data-turn="1"]');
  assert.equal(await loc('#folio').innerText(),'2 / 6');
@@ -182,6 +184,7 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await tap('nav [data-go=library]');
  await tap('.shelf [data-readbook]');
  await pick('跳转页码','3 / 6');
+ assert.match(await loc('.spread .storyArt').getAttribute('aria-label'),/^小鸭子/);
  assert.match(await loc('.storyWords p').innerText(),/两位好朋友/);
  await tap('.sheet [data-act=close]');
  await tap('[data-story=create]');

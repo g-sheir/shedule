@@ -1982,8 +1982,7 @@
   }
   .actor {
     display: block;
-    background: url(/friends.webp) no-repeat;
-    background-size: 400% 300%;
+    background-repeat: no-repeat;
     aspect-ratio: 1;
     clip-path: inset(0.4% 0.8% 0.8% 0.8%);
   }
@@ -2130,7 +2129,7 @@
   }
   .heroChoice {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 7px;
   }
   .heroChoice label {
@@ -2140,6 +2139,8 @@
     position: absolute;
     opacity: 0;
     inset: 0;
+    z-index: 1;
+    width: 100%;
     cursor: pointer;
     height: 100%;
     margin: 0;
@@ -2157,6 +2158,13 @@
   }
   .heroChoice label > span .actor {
     width: 33px;
+  }
+  @media (max-width: 440px) {
+    .heroChoice label > span {
+      flex-direction: column;
+      gap: 0;
+      padding-block: 4px;
+    }
   }
   .heroChoice input:checked + span {
     color: var(--green);

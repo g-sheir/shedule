@@ -1,11 +1,12 @@
 import {Problem,requireThat,text} from './validation.js'
+import {characters} from '../src/lib/artwork.js'
 // Page descriptions contain only plain text and indices into the illustrated scene set.
 // Keep indices stable so generated books and backups retain their original artwork.
-const animals=['小兔','小熊','小狐狸'];
 const rangeInt=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
+const isCharacter=n=>rangeInt(n,characters.length-1);
 function cleanStory(story){
   requireThat(story && Array.isArray(story.pages)&&story.pages.length>=1&&story.pages.length<=24,'绘本需要 1 至 24 页');
-  requireThat(rangeInt(story.hero,2)&&rangeInt(story.friend,2),'请选择绘本角色');
+  requireThat(isCharacter(story.hero)&&isCharacter(story.friend),'请选择绘本角色');
   return {
     hero:story.hero,friend:story.friend,
     question:text(story.question??'',120),
@@ -41,10 +42,10 @@ function describeScene(copy,index){
 }
 
 function generateBook(spec){
-  requireThat(spec&&rangeInt(spec.hero,2),'请选择主角');
-  const hero=spec.hero,friend=(hero+1+Math.floor(Math.random()*2))%3;
-  const h=animals[hero],f=animals[friend];
-  const name=text(spec.name??'',12)||['团团','果果','阿橙'][hero];
+  requireThat(spec&&isCharacter(spec.hero),'请选择主角');
+  const hero=spec.hero,friend=(hero+1+Math.floor(Math.random()*(characters.length-1)))%characters.length;
+  const h=characters[hero].name,f=characters[friend].name;
+  const name=text(spec.name??'',12)||characters[hero].nickname;
   const message=text(spec.message??'',80);
   const pages=[];
   if(spec.mode==='custom'){
@@ -72,7 +73,7 @@ function generateBook(spec){
       question='如果你有一个晚安口袋，今晚想收进什么声音？';
       add(8,0,0,0,`太阳下山啦，${h}${name}还不困。`,`太阳把最后一点橘红色藏到了山背后。${h}${name}摸摸口袋，里面空空的。`,'昨晚做的好梦，大概从口袋的小洞里溜走了。');
       add(1,1,0,0,'“咦，谁在打呼噜？”',`“${tune}。”咦，谁在打呼噜？原来风把脸埋进了树叶里。`,'“送我一点困意吧。”风轻轻点了点头。');
-      add(9,0,1,0,`${f}说：“装一点风声吧。”`,`${f}正把两只手拢在耳边。“来，装一点风声。睡不着时，它会唱歌。”`,suffix);
+      add(9,0,1,0,`${f}说：“装一点风声吧。”`,`${f}正歪着头听。“来，装一点风声。睡不着时，它会唱歌。”`,suffix);
       add(9,2,3,5,'口袋一闪一闪，是小星星吗？',`${name}撑开口袋。一点金光飞了进来，又飞了出去。萤火虫也想听风唱歌！`,'它在空中绕了一个圆，像在补那个小洞。');
       add(10,3,4,0,'月亮打了一个大哈欠。',`两个小伙伴并排坐下。月亮打了个哈欠，${f}也打了个哈欠。轮到谁了？`,'一个圆圆的哈欠，一路滚到了脚边。');
       add(11,3,0,0,`“呼噜噜。”晚安，${name}。`,`${name}把口袋放在枕边。“${tune}。”只听了半支歌，剩下的半支，就在梦里听了。`,'那只小口袋鼓鼓的，刚好装下一个好梦。');
@@ -97,7 +98,7 @@ function generateBook(spec){
       add(place,0,0,4,`${h}${name}带了一个苹果。`,`${where}，${h}${name}掏出一个${treat}。闻一闻，连鼻尖都甜了。`,'这可是特意留到散步时才吃的。');
       add(place,1,2,4,`${f}也想尝一口。`,`${f}的肚子咕噜一响。“我能尝尝吗？”${name}抱紧苹果。只有一个呀。`,'它想和朋友一起吃，又舍不得那一大口甜。');
       add(place,1,4,4,'“让我想一想。”',`“让我想一想。”${name}说。${f}就在旁边坐下，等一朵云慢慢飘过去。`,'谁也没有催谁。');
-      add(place,0,1,4,'“一人一半，好吗？”',`${name}用两只爪子掰开苹果。“我想留一半，另一半给你，好吗？”`,'两半苹果里，都藏着一颗小小的棕色种子。');
+      add(place,0,1,4,'“一人一半，好吗？”',`${name}把苹果分成两半。“我想留一半，另一半给你，好吗？”`,'两半苹果里，都藏着一颗小小的棕色种子。');
       add(place,2,3,0,'咔嚓！咯吱！真好听。',`“咔嚓！”“咯吱！”原来同一个苹果，在两张嘴巴里能唱出不一样的歌。`,'他们故意一快一慢，合奏了一支苹果进行曲。');
       add(8,3,4,0,'两个小肚子，暖乎乎。',`太阳也变成了半个红苹果。${f}指着天边说：“明天，我们再来听听梨的声音吧！”`);
       break;
@@ -111,7 +112,7 @@ function generateBook(spec){
       add(4,1,0,6,'“我很生气！想安静一会儿。”',`“我很生气，想一个人待一会儿。”${name}撑着伞，走到门口听雨。`,'雨点噼里啪啦，和心里的声音一模一样。');
       add(4,3,0,6,'吸气，闻花。呼气，吹泡泡。',`吸一口气，像在闻一朵花。慢慢吐出来，像吹一个很大的泡泡。再来一次。`,'雨还在下，胸口却一点点松开了。');
       add(3,0,1,0,'雨停啦。“一起搭吧！”',`${f}在彩虹下等它。“对不起，我能帮忙吗？”${name}想了想：“帮我扶住底下那一块吧。”`,suffix);
-      add(6,2,3,0,'积木站稳了。两个朋友笑了。',`一双手扶，一双手搭。这回，${blocks}稳稳地站住了。顶上还多了一扇看彩虹的窗。`);
+      add(6,2,3,0,'积木站稳了。两个朋友笑了。',`一个扶，一个搭。这回，${blocks}稳稳地站住了。顶上还多了一扇看彩虹的窗。`);
       break;
     }
     case 'friends': {
@@ -131,7 +132,7 @@ function generateBook(spec){
       question='你想种下一颗什么种子？我们可以怎么照顾它？';
       add(0,0,0,0,`${h}${name}捡到一颗种子。`,`${h}${name}在门前捡到一颗${seed}。摇一摇，没声音。闻一闻，有点儿像泥土。`,'这么小的口袋，能装下什么呢？');
       add(7,0,1,0,`和${f}挖个坑，盖好土。`,`${f}帮忙挖了个小坑。${name}把种子放进去，盖上一层松松的土。`,'“晚安！”它们对地底下的小客人说。');
-      add(4,1,0,6,'雨来了。怎么还没长大？',`滴答，滴答。雨来敲门了。第二天，地面还是平平的。“是不是睡过头了？”`,'它很想把土扒开看看，又轻轻把手缩了回来。');
+      add(4,1,0,6,'雨来了。怎么还没长大？',`滴答，滴答。雨来敲门了。第二天，地面还是平平的。“是不是睡过头了？”`,'它很想把土扒开看看，又怕吵醒了小种子。');
       add(7,3,0,0,'等一等，再等一等。',`${name}每天来唱一支短短的歌。它没看见，泥土下面，小白根正在悄悄伸懒腰。`,suffix);
       add(7,2,3,7,'两片小叶子，钻出来啦！',`第七天，歌才唱到一半，${f}就喊：“看！”两片嫩叶挤出泥土，像一双举起来的小手。`,'原来，在看不见的地方，也能长大。');
       add(3,0,1,0,'好多天后，花开了。',`好多天以后，一朵花在风里点头。它叫什么呢？${name}说：“就叫慢慢花吧。”`);

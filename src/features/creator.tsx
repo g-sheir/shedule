@@ -132,7 +132,7 @@ export function Creator() {
                 setPrompt(e.target.value)
                 setShortened(false)
               }}
-              placeholder="例如，第一次离开家的小兔，想把月光装进口袋送给朋友。"
+              placeholder={`例如，第一次离开家的${names[hero]}，想把月光装进口袋送给朋友。`}
             />
             <div className="mt-1 mb-3 flex items-start gap-3 text-xs text-[#607462]">
               <span aria-live="polite">

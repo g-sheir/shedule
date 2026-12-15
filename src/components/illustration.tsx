@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
 import type { Story } from '@/lib/model'
-import { names, poses, scenes, props } from '@/lib/artwork'
+import { characters, names, poses, scenes, props } from '@/lib/artwork'
 export { names, poses, scenes, props }
 export const themes = {
   sleep: '安心入睡',
@@ -13,11 +13,19 @@ export const themes = {
 export const covers = { sleep: 10, courage: 2, friends: 5, share: 3, feelings: 4, nature: 7 }
 
 export function Actor({ hero, pose }: { hero: number; pose: number }) {
+  const { sheet, row } = characters[hero]
+  const { columns, rows } = sheet
+  const x = ((pose % columns) * 100) / (columns - 1)
+  const y = ((row + Math.floor(pose / columns)) * 100) / (rows - 1)
   return (
     <span
       aria-hidden
       className="actor"
-      style={{ backgroundPosition: (pose * 100) / 3 + '% ' + hero * 50 + '%' }}
+      style={{
+        backgroundImage: `url(${sheet.src})`,
+        backgroundSize: `${columns * 100}% ${rows * 100}%`,
+        backgroundPosition: `${x}% ${y}%`,
+      }}
     />
   )
 }

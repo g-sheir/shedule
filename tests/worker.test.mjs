@@ -163,7 +163,11 @@ test('picture books generate per age group and retain their pages after metadata
     assert.ok(new Set(young.story.pages.map(p=>p.scene)).size>=3);
     assert.ok(older.story.question);
   }
-  const own=await (await put('own',{generate:{mode:'custom',title:'一封信',hero:2,source:'在森林里。\n两位朋友一起去看大海！\n晚安。'}})).json();
+  const duck=await (await put('duck',{generate:{...generate,hero:3,name:''}})).json();
+  assert.match(duck.story.pages[0].copy,/小鸭子嘎嘎/);
+  assert.notEqual(duck.story.friend,duck.story.hero);
+  const own=await (await put('own',{generate:{mode:'custom',title:'一封信',hero:3,source:'在森林里。\n两位朋友一起去看大海！\n晚安。'}})).json();
+  assert.equal(own.story.hero,3);
   assert.deepEqual(own.story.pages.map(p=>p.scene),[1,5,11]);
   assert.equal(own.story.pages[1].copy,'两位朋友一起去看大海！');
   const renamed=await (await put('own',{title:'新书名',rev:own.rev})).json();
@@ -178,6 +182,7 @@ test('picture books generate per age group and retain their pages after metadata
   saved.story.pages[0].scene=12;
   assert.equal((await put('own',saved)).status,400);
   assert.equal((await put('bad',{generate:{...generate,hero:'1'}})).status,400);
+  assert.equal((await put('bad',{generate:{...generate,hero:4}})).status,400);
   assert.equal((await put('long',{generate:{mode:'custom',title:'长故事',hero:1,source:'字\n'.repeat(25)}})).status,400);
   const overview=await (await api('/api/overview')).json()
   const summary=overview.books.find(b=>b.id==='own')
