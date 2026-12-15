@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import {
+  BookHeart,
   BookOpen,
   CalendarCheck,
   ChevronDown,
@@ -18,6 +19,7 @@ import { Settings } from '@/features/settings'
 const Library = lazy(() => import('@/features/library'))
 const Drawing = lazy(() => import('@/features/drawing/studio'))
 const OrigamiStudio = lazy(() => import('@/features/origami/studio'))
+const Bible = lazy(() => import('@/features/bible/cards'))
 const navigation = [
   ['home', '家庭首页', '首页', House],
   ['growth', labels.growth, '成长', BookOpen],
@@ -25,6 +27,7 @@ const navigation = [
   ['library', '绘本馆', '绘本', LibraryBig],
   ['drawing', '学画画', '画画', Palette],
   ['origami', '亲子折纸', '折纸', Origami],
+  ['bible', '儿童圣经', '圣经', BookHeart],
   ['outing', labels.outing, '周末', MapPin],
 ] as const
 function Header() {
@@ -85,6 +88,8 @@ export function DiaryApp({ page }: { page: Page }) {
             <Drawing />
           ) : page === 'origami' ? (
             <OrigamiStudio />
+          ) : page === 'bible' ? (
+            <Bible />
           ) : (
             <Timeline key={page} page={page} />
           )}

@@ -1,0 +1,301 @@
+.bible-page {
+  max-width: 1060px;
+  margin: auto;
+}
+.bible-heading,
+.bible-people,
+.bible-name,
+.bible-source,
+.bible-label,
+.bible-prompt strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.bible-heading {
+  justify-content: space-between;
+  margin-bottom: 19px;
+}
+.bible-heading h1 {
+  font-size: 1.8rem;
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+}
+.bible-heading p {
+  font-size: 0.94rem;
+  color: #677568;
+  margin-top: 4px;
+}
+.bible-heading button {
+  flex: none;
+  color: var(--green);
+}
+.bible-people {
+  justify-content: center;
+  margin: 0 auto 20px;
+}
+.bible-people button {
+  padding: 9px 22px;
+  border-radius: 24px;
+  background: #eeefe6;
+}
+.bible-people button[aria-pressed='true'] {
+  background: var(--green);
+  color: white;
+}
+.bible-cards,
+.bible-styles {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.bible-styles {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.bible-styles button,
+.bible-card {
+  position: relative;
+  background: white;
+  box-shadow:
+    0 0 0 1px #e9e6dc,
+    0 4px 14px #66552e08;
+  border-radius: 18px;
+  padding: 7px;
+  font-weight: 600;
+}
+.bible-styles button {
+  gap: 12px;
+  justify-content: flex-start;
+}
+.bible-styles button:hover,
+.bible-card:hover {
+  box-shadow:
+    0 0 0 1px #96b598,
+    0 8px 18px #334d3021;
+}
+.bible-styles button[aria-pressed='true'] {
+  background: #f6fcf2;
+  box-shadow: 0 0 0 2px var(--green);
+  color: #255d39;
+}
+.bible-styles button > svg {
+  color: white;
+  background: var(--green);
+  border-radius: 100%;
+  padding: 3px;
+  stroke-width: 3;
+  position: absolute;
+  right: 10px;
+  top: 10px;
+}
+.bible-label {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.bible-label span {
+  font-size: 0.76rem;
+  letter-spacing: 0.1em;
+  color: #697664;
+}
+.bible-portrait {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 1 / 1.12;
+  border-radius: 18px;
+  background: #f3eee0;
+}
+/* Allow a 1% bleed on each side of a scene to keep the seams out of view. */
+.bible-portrait img {
+  position: absolute;
+  top: 0;
+  left: -1%;
+  width: 306%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 10%;
+}
+.bible-styles:not(.comparing) .bible-portrait {
+  width: 56px;
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+.bible-styles:not(.comparing) img {
+  object-position: center 42%;
+}
+.comparing button,
+.bible-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+.comparing .bible-portrait {
+  aspect-ratio: 1 / 1.4;
+  border-radius: 13px;
+}
+.comparing .bible-label {
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 0 6px;
+}
+.comparing button > svg {
+  width: 26px;
+  height: 26px;
+  border: 2px solid white;
+}
+.bible-apply {
+  text-align: center;
+}
+.bible-card {
+  border-radius: 25px;
+  text-align: left;
+  font-weight: 400;
+  box-shadow:
+    0 0 0 1px #e9e6dc,
+    0 7px 18px #66552e0c;
+}
+.bible-copy {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px 8px;
+  color: #586155;
+}
+.bible-name {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.bible-name span {
+  border-radius: 16px;
+  background: #e7f3fc;
+  color: #385e7e;
+  font-size: 0.8rem;
+  padding: 2px 10px;
+}
+.bible-card:nth-child(2) .bible-name span {
+  background: #fff1d4;
+  color: #885414;
+}
+.bible-card:nth-child(3) .bible-name span {
+  background: #f5eaf9;
+  color: #794b7c;
+}
+.bible-source {
+  gap: 6px;
+  color: #657567;
+  border-top: 1px dashed #e3e5d9;
+  margin-top: 10px;
+  padding-top: 11px;
+  font-size: 0.87rem;
+}
+.bible-source svg:last-child {
+  margin-left: auto;
+  color: var(--green);
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.bible-reading {
+  display: grid;
+  gap: 12px;
+  line-height: 1.85;
+}
+.bible-reading .bible-portrait {
+  width: min(218px, 32dvh);
+  margin: auto;
+  aspect-ratio: 1 / 1.2;
+}
+.bible-reading .line {
+  font-size: 0.85rem;
+  color: #687367;
+  flex-wrap: wrap;
+}
+.bible-reading .speaking {
+  background: #fff1c9;
+  border-radius: 8px;
+}
+.bible-prompt {
+  padding: 12px 16px;
+  background: #f2f7ed;
+  color: #345838;
+  border-radius: 15px;
+}
+@media (max-width: 940px) {
+  .bible-styles:not(.comparing) button {
+    gap: 4px;
+    flex-direction: column;
+    align-items: center;
+  }
+  .bible-styles:not(.comparing) .bible-label {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+  .bible-styles,
+  .bible-cards {
+    gap: 10px;
+  }
+  .bible-copy {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 720px) {
+  .bible-heading h1 {
+    font-size: 1.5rem;
+  }
+  .bible-heading p {
+    font-size: 0.83rem;
+  }
+  .bible-heading button {
+    padding-inline: 10px;
+    font-size: 0.85rem;
+  }
+  .bible-styles:not(.comparing) {
+    font-size: clamp(11px, 3.25vw, 14px);
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .bible-styles:not(.comparing) button {
+    border-radius: 12px;
+    padding: 4px 2px;
+  }
+  .bible-styles:not(.comparing) .bible-portrait {
+    width: min(92%, 68px);
+    border-radius: 9px;
+  }
+  .bible-styles:not(.comparing) .bible-label span {
+    display: none;
+  }
+  .bible-styles:not(.comparing) button > svg {
+    top: 1px;
+    right: 1px;
+    width: 18px;
+    height: 18px;
+  }
+  .comparing {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .comparing .bible-portrait {
+    aspect-ratio: 1 / 1.15;
+  }
+  .bible-cards {
+    max-width: 410px;
+    margin: auto;
+    gap: 18px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bible-card .bible-portrait {
+    aspect-ratio: 1 / 1.08;
+  }
+  .bible-copy {
+    padding: 9px 12px 5px;
+  }
+}
