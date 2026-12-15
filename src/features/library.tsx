@@ -1,3 +1,4 @@
+import { StoryEntry } from './storyroom/entry'
 import { useState } from 'react'
 import { BookOpen, CalendarDays, Pencil, Plus } from 'lucide-react'
 import { Actions, Form, DeleteButton } from '@/components/forms'
@@ -48,6 +49,7 @@ export default function Library() {
           添加绘本
         </Button>
       </PageTitle>
+      <StoryEntry />
       <section className="createBanner">
         <div>
           <h2>今天讲个新故事</h2>
