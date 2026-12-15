@@ -32,3 +32,10 @@ export async function choose(page, label, text, action = 'click') {
   await page.getByRole('combobox', { name: label, exact: true })[action]()
   await page.getByRole('option', { name: text, exact: true })[action]()
 }
+
+export async function openMobileSection(page, label, action = 'tap') {
+  await page.getByRole('button', { name: '打开功能栏' })[action]()
+  const drawer = page.getByRole('dialog', { name: '功能栏', exact: true })
+  await drawer.getByRole('button', { name: label, exact: true })[action]()
+  await drawer.waitFor({ state: 'hidden' })
+}

@@ -1,4 +1,5 @@
 .bible-page {
+  container-type: inline-size;
   max-width: 1060px;
   margin: auto;
 }
@@ -228,7 +229,7 @@
   color: #345838;
   border-radius: 15px;
 }
-@media (max-width: 940px) {
+@container (max-width: 850px) {
   .bible-styles:not(.comparing) button {
     gap: 4px;
     flex-direction: column;

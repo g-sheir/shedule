@@ -1,4 +1,5 @@
 .art-studio {
+  container-type: inline-size;
   max-width: 970px;
   --edge: #e7e9de;
   --leaf: #357558;
@@ -273,7 +274,7 @@
   flex: 1;
   min-height: 46px;
 }
-@media (max-width: 950px) {
+@container (max-width: 864px) {
   .draw-work {
     grid-template-columns: 1.35fr 1fr;
     gap: 12px;

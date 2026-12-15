@@ -1,4 +1,5 @@
 .folds {
+  container-type: inline-size;
   max-width: 970px;
   --muted: #66776e;
   --edge: #e8e9de;
@@ -277,7 +278,7 @@
   font-size: 0.86rem;
   color: #6c725f;
 }
-@media (max-width: 920px) {
+@container (max-width: 850px) {
   .fold-projects button {
     gap: 6px;
     padding: 10px 8px;

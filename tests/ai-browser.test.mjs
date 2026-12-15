@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
-import { choose, isolatedPage } from './browser.mjs'
+import { choose, isolatedPage, openMobileSection } from './browser.mjs'
 
 function silentWave() {
   const audio = Buffer.alloc(32044)
@@ -93,14 +93,14 @@ test('AI drafts require confirmation, persist after save and reuse page audio', 
   assert.equal(await loc('[name=body]').inputValue(), '我们在林间慢慢散步。\n一棵小树。')
   await click('保存记录')
   await closed()
-  await loc('nav [data-go=growth]').click()
+  await openMobileSection(page, '成长记录', 'click')
   await click('AI 成长小结')
   await click('生成周报')
   await page.getByText('这一周，我们一起散步。').waitFor()
   await shot('ai-summary')
   assert.deepEqual(Object.keys(prompts.at(-1).records[0]).sort(), ['body', 'title'])
   await click('关闭')
-  await loc('nav [data-go=plan]').click()
+  await openMobileSection(page, '家庭计划', 'click')
   await click('新建计划')
   await click('AI 计划建议')
   await page.getByLabel('活动想法').fill('画画')
@@ -108,7 +108,7 @@ test('AI drafts require confirmation, persist after save and reuse page audio', 
   await click('填入计划')
   assert.equal(await loc('[name=title]').inputValue(), '画树叶')
   await click('取消')
-  await loc('nav [data-go=library]').click()
+  await openMobileSection(page, '绘本馆', 'click')
   await loc('[data-story=create]').click()
   await click('AI 写故事')
   await choose(page, '从记录取材', '看小树')

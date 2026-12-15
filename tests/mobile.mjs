@@ -1,7 +1,7 @@
 // Optional browser regression suite. Runs against a fresh, isolated local test database.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {choose,isolatedPage} from './browser.mjs'
+import {choose,isolatedPage,openMobileSection} from './browser.mjs'
 import {join} from 'node:path'
 const screens=[[320,568],[375,667],[390,844],[430,932],[568,320],[844,390],[768,1024],[800,1000],[820,1180],[915,412],[960,1024],[1024,768],[1366,900]];
 
@@ -26,10 +26,10 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
      const issues=[];
      if(document.querySelector('select, input[type=time], input[type=date]'))issues.push('native picker');
      if(document.documentElement.scrollWidth>innerWidth+1)issues.push('document overflow');
-     for(const el of document.querySelectorAll('.sheet,.sheet .inner, .panel,nav,.shelf,.readingBanner,.hero>div,.bar,.task,.actions')){
+     for(const el of document.querySelectorAll('.sheet,.sheet .inner, .panel,nav,.shelf,.readingBanner,.hero>div,.diary-bar,.task,.actions')){
        if(el.clientWidth && el.scrollWidth>el.clientWidth+2)issues.push(el.tagName+el.className+' '+el.scrollWidth+' / '+el.clientWidth);
      }
-     const nav=document.querySelector('nav').getBoundingClientRect();
+     const nav=[...document.querySelectorAll('.diary-sidebar,.diary-bar')].find(el=>el.clientWidth).getBoundingClientRect();
      if(nav.right>innerWidth+1||nav.left<0)issues.push('nav clipped');
      return issues;
    });
@@ -81,7 +81,7 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await shot('categoryMenu');
  await page.getByRole('option',{name:'第一次'}).tap();
  await tap('.sheet [data-act=close]');
- await tap('nav [data-go=library]');
+ await openMobileSection(page,'绘本馆');
  await sweep('emptyShelf');
  await tap('[data-library=schedule]');
  await loc('[name=title]').fill('小熊的月亮');
@@ -124,12 +124,12 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await loc('.agendaItem').first().waitFor();
  assert.equal(await loc('.agendaItem').count(),7);
  await sweep('upcoming');
- await tap('nav [data-go=home]');
+ await openMobileSection(page,'家庭首页');
  await loc('.todayBooks .task').waitFor();
  await sweep('today');
  await tap('.todayBooks [data-readcheck]');
  await loc('.todayBooks .done').waitFor();
- await tap('nav [data-go=plan]');
+ await openMobileSection(page,'家庭计划');
  await loc('.readingTask.done').waitFor();
  await sweep('plan');
  await tap('.readingTask .taskText');
@@ -138,7 +138,7 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await check('reduced height');
  await save();
  await page.setViewportSize({width:390,height:844});
- await tap('nav [data-go=library]');
+ await openMobileSection(page,'绘本馆');
  await tap('[data-shelf=history]');
  await page.getByText('想再讲一遍。').waitFor();
  await tap('[data-session]');
@@ -149,7 +149,7 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await save();
  await loc('.agendaItem time').getByText(/18:15/).waitFor();
  await page.reload();
- await tap('nav [data-go=library]');
+ await openMobileSection(page,'绘本馆');
  await tap('[data-shelf=history]');
  await page.getByText('想再讲一遍。').waitFor();
  await tap('[data-story=create]');
@@ -183,13 +183,13 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await tap('[data-story=arrange]');
  await tap('[data-preset="0"]');
  await save();
- await tap('nav [data-go=home]');
+ await openMobileSection(page,'家庭首页');
  await tap('.todayBooks [data-readbook]');
  await pick('跳转页码','6 / 6');
  await tap('.reader [data-readcheck]');
  await closed();
  await page.reload();
- await tap('nav [data-go=library]');
+ await openMobileSection(page,'绘本馆');
  await tap('.shelf [data-readbook]');
  await pick('跳转页码','3 / 6');
  assert.match(await loc('.spread .storyArt').getAttribute('aria-label'),/^小鸭子/);

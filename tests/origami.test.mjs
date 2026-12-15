@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { isolatedPage } from './browser.mjs'
+import { isolatedPage, openMobileSection } from './browser.mjs'
 import { projects, paperAt } from '../src/features/origami/projects.ts'
 import { split, turn } from '../src/features/origami/fold.ts'
 
@@ -58,7 +58,7 @@ test('origami check-ins survive retry and reload, and share one editable growth 
   const history = loc('.fold-record')
   const items = async () => (await (await page.request.get(origin + '/api/diary')).json()).items
   await page.goto(origin)
-  await tap('亲子折纸')
+  await openMobileSection(page, '亲子折纸')
   await tap('演示折法')
   await page.getByText('折好后', { exact: true }).waitFor()
   await tap('回到折前')
@@ -93,13 +93,13 @@ test('origami check-ins survive retry and reload, and share one editable growth 
   await page.getByText('角碰角，折出三角形').waitFor()
   await page.reload()
   await history.getByText(/耳朵是我自己折的/).waitFor()
-  await tap('成长记录')
+  await openMobileSection(page, '成长记录')
   await loc('[data-open="' + entry.id + '"]').tap()
   await tap('编辑')
   await loc('.sheet [name=title]').fill('合作完成的小黄狗')
   await tap('保存记录')
   await loc('.sheet').waitFor({ state: 'hidden' })
-  await tap('亲子折纸')
+  await openMobileSection(page, '亲子折纸')
   await history.getByText('合作完成的小黄狗').waitFor()
   assert.equal((await items()).length, 1)
   await history.tap()

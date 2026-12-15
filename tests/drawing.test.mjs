@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { isolatedPage } from './browser.mjs'
+import { isolatedPage, openMobileSection } from './browser.mjs'
 import { drawing } from '../server/ai/drawing.js'
 
 const steps = [
@@ -90,7 +90,7 @@ test('spoken drawing steps, touch and mouse strokes, downloads and model consent
     await page.waitForFunction(() => !!window.mic)
     await page.evaluate((text) => window.mic.onresult({ results: [[{ transcript: text }]] }), text)
   }
-  await click('学画画')
+  await openMobileSection(page, '学画画')
   await click('小鸭子')
   await click('语音对话')
   await say('生成一个火烈鸟。')
@@ -141,7 +141,7 @@ test('spoken drawing steps, touch and mouse strokes, downloads and model consent
   await page.getByRole('heading', { name: '海豹' }).waitFor()
   assert.deepEqual(requests, [{ animal: '海豹' }])
   await click('语音对话')
-  await click('绘本馆')
+  await openMobileSection(page, '绘本馆')
   await page.waitForFunction(() => !window.mic)
   assert.deepEqual(errors, [])
 })
