@@ -1,5 +1,9 @@
 import { Problem, requireThat, text } from './validation.js'
 import { generateBook, cleanStory } from './stories.js'
+import { capabilities, completion, speech } from './ai/deepseek.js'
+import { generateAiBook } from './ai/story.js'
+import { illustratePage } from './ai/illustration.js'
+import { suggest, describePhoto } from './ai/journal.js'
 import { repository } from './db/diary.ts'
 // Authenticated Worker. The hosting gateway verifies identity before forwarding.
 const NO_CACHE = {
@@ -86,9 +90,24 @@ function sessionFields(data) {
   }
 }
 async function book(env, owner, id, data) {
+  if (data.illustrate) {
+    requireThat(!data.generate, '请选择一种创作方式。')
+    return json(
+      await illustratePage(
+        env,
+        owner,
+        id,
+        { index: data.illustrate.index, rev: data.rev },
+        completion(env),
+      ),
+    )
+  }
   if (data.generate) {
     requireThat(!data.rev, '生成绘本时请使用新的书目。')
-    data = generateBook(data.generate)
+    if (data.generate.mode === 'ai') {
+      requireThat(!(await env.store.getBook(id)), conflict, 409)
+      data = await generateAiBook(data.generate, completion(env))
+    } else data = generateBook(data.generate)
   }
   const result = await env.store.saveBook(
     id,
@@ -273,13 +292,17 @@ async function mutate(env, owner, id, data, remove) {
 async function api(request, env, url) {
   const owner = env.local ? 'local-development' : request.headers.get('oai-authenticated-user-id')
   requireThat(owner, '登录已过期，请重新登录。', 401)
-  env = { ...env, store: repository(env.DB, owner) }
+  env = { ...env, store: repository(env.DB, owner), signal: request.signal }
   const path = url.pathname,
     method = request.method
   if (method === 'GET') {
     if (path === '/api/diary') return json(await env.store.snapshot(false))
     if (path === '/api/overview')
-      return json({ ...(await env.store.snapshot(true)), local: !!env.local })
+      return json({
+        ...(await env.store.snapshot(true)),
+        local: !!env.local,
+        ai: capabilities(env),
+      })
     const bookId = path.match(/^\/api\/books\/([A-Za-z0-9-]{1,64})$/)?.[1]
     if (bookId) {
       const book = await env.store.getBook(bookId)
@@ -290,7 +313,8 @@ async function api(request, env, url) {
     if (match) return photo(env, owner, match[1], path)
     throw new Problem(404, '请求地址不存在')
   }
-  requireThat(['PUT', 'DELETE'].includes(method), '请求方法无效', 405)
+  const aiPost = method === 'POST' && (path === '/api/ai/suggest' || path === '/api/ai/speech')
+  requireThat(aiPost || ['PUT', 'DELETE'].includes(method), '请求方法无效', 405)
   const origin = request.headers.get('Origin')
   requireThat(
     (!origin || origin === url.origin) && request.headers.get('X-Bud-Request') === '1',
@@ -340,6 +364,17 @@ async function api(request, env, url) {
       !Array.isArray(data) &&
       (data.rev == null || (typeof data.rev === 'string' && keyPattern.test(data.rev))),
   )
+  if (aiPost) {
+    if (path === '/api/ai/suggest') {
+      if (data.kind === 'photo') {
+        decodePhoto(data.image)
+        return json(await describePhoto(data.image, completion(env)))
+      }
+      return json(await suggest(data, completion(env)))
+    }
+    const audio = await speech(env, checkId(data.id), data)
+    return new Response(audio, { headers: { ...NO_CACHE, 'Content-Type': 'audio/wav' } })
+  }
   if (path === '/api/profile' && method === 'PUT') return profile(env, owner, data)
   const library = path.match(/^\/api\/(books|readings)(?:\/([A-Za-z0-9-]{1,64}))?$/)
   if (library) return libraryApi(env, owner, library[1], library[2], data, method === 'DELETE')

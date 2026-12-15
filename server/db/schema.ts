@@ -68,3 +68,10 @@ export const readings = sqliteTable(
     unique().on(t.owner, t.bookId, t.date, t.time),
   ],
 )
+
+// Only keep the most recent day's count per family, never prompts or responses.
+export const aiUsage = sqliteTable('ai_usage', {
+  owner: text().primaryKey().notNull(),
+  day: text().notNull(),
+  attempts: integer().notNull(),
+})

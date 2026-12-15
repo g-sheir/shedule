@@ -23,4 +23,5 @@ export type Diary = {
   books: Book[]
   readings: Reading[]
   local?: boolean
+  ai?: { text: boolean; storyboard: boolean; speech: boolean }
 }

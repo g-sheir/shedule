@@ -1,139 +1,53 @@
 import { useEffect, useRef, useState } from 'react'
 import { useReader, type Illustrated, type ReaderProps } from './use-reader'
-import { CalendarDays, Check, Pencil } from 'lucide-react'
+import { CalendarDays, Check, Pencil, Sparkles } from 'lucide-react'
 import { m, LazyMotion, domAnimation, useReducedMotion } from 'motion/react'
 import { Actions, Form } from '@/components/forms'
-import { TextField, TextArea, Select, Button, Choices, CheckInput } from '@/components/ui/controls'
-import { Actor, Art, names, themes, covers, poses, scenes, props } from '@/components/illustration'
+import { TextArea, Select, Button } from '@/components/ui/controls'
+import { Art, names, poses, scenes, props } from '@/components/illustration'
 import { useDiary } from '@/lib/diary'
+import { Narration } from './narration'
 import { Schedule } from './schedule'
 
-export function Creator() {
-  const {
-    data: { child },
-    setShelf,
-    save,
-  } = useDiary()
+function SceneConfirmation({ book, session, at }: ReaderProps) {
+  const { save, busy } = useDiary()
   const { show } = useReader()
-  const [mode, setMode] = useState<'custom' | 'compose'>('compose')
-  const [theme, setTheme] = useState<keyof typeof themes>('sleep')
-  const [hero, setHero] = useState(0)
-  const years = child.birth ? (Date.now() - Date.parse(child.birth)) / 31557600000 : 5
-  const custom = mode === 'custom'
   return (
     <Form
-      submit={({ title, source, name, age, message }) => {
-        const generate = custom
-          ? { mode, title, source, message, hero }
-          : { mode, hero, name, theme, age, message }
-        return save<Illustrated>(
-          'books/' + crypto.randomUUID(),
-          { generate },
-          '绘本已生成',
-          (book) => {
-            setShelf('shelf')
-            show(book)
-          },
+      submit={() =>
+        save<Illustrated>(
+          'books/' + book.id,
+          { illustrate: { index: at }, rev: book.rev },
+          '本页配景已更新',
+          (updated) => show(updated, session, at),
         )
-      }}
+      }
     >
-      <div className="studio">
-        <Choices
-          group="mode"
-          className="modes"
-          options={{ compose: '按主题创作', custom: '用自己的故事' }}
-          value={mode}
-          onSelect={setMode}
-        />
-        <div id="creationPreview">
-          <Art
-            story={{
-              hero,
-              friend: 0,
-              question: '',
-              pages: [
-                { scene: custom ? 1 : covers[theme], pose: 0, companion: 0, prop: 0, copy: '' },
-              ],
-            }}
-          />
-        </div>
-        <div className="heroChoice">
-          {names.map((n, i) => (
-            <label key={n}>
-              <CheckInput
-                name="hero"
-                type="radio"
-                value={i}
-                checked={hero === i}
-                onChange={() => setHero(i)}
-              />
-              <span>
-                <Actor hero={i} pose={0} />
-                {n}
-              </span>
-            </label>
-          ))}
-        </div>
-        <div hidden={custom}>
-          <div className="row">
-            <Select
-              label="故事主题"
-              name="theme"
-              value={theme}
-              onChange={setTheme}
-              options={(Object.keys(themes) as (keyof typeof themes)[]).map((value) => ({
-                value,
-                label: themes[value],
-              }))}
-            />
-            <Select
-              label="适读年龄"
-              name="age"
-              defaultValue={years < 4 ? 'little' : years < 7 ? 'middle' : 'older'}
-              options={[
-                { value: 'little', label: '2–3 岁' },
-                { value: 'middle', label: '4–6 岁' },
-                { value: 'older', label: '7 岁以上' },
-              ]}
-            />
-          </div>
-          <TextField
-            label="主角名字（选填）"
-            name="name"
-            defaultValue={child.rev ? child.name : ''}
-            maxLength={12}
-            placeholder="如团团、小满"
-          />
-        </div>
-        <div id="manuscript" hidden={!custom}>
-          <TextField
-            label="绘本书名"
-            name="title"
-            maxLength={80}
-            required={custom}
-            placeholder="给故事起个名字"
-          />
-          <TextArea
-            label="故事正文"
-            name="source"
-            maxLength={2400}
-            required={custom}
-            placeholder="每段另起一页，长段落会自动拆分。最多 24 页。"
-          />
-        </div>
-        <TextField
-          label={custom ? '读完想问孩子的问题（选填）' : '最后想对孩子说的话（选填）'}
-          name="message"
-          maxLength={80}
-          placeholder={custom ? '你最喜欢故事里的谁？' : '例如，晚安，我的小宝贝'}
-        />
+      <aside>
+        将把本页文字发送给 DeepSeek，可能产生费用。AI 会从内置素材中重新配景，保留原文和其他页。
+      </aside>
+      <div id="pagePreview">
+        <Art story={book.story} index={at} />
       </div>
-      <Actions label="生成并阅读" />
+      <p className="bodyText">{book.story.pages[at].copy}</p>
+      <div className="actions">
+        <Button variant="secondary" data-act="close" onClick={() => show(book, session, at)}>
+          返回阅读
+        </Button>
+        <Button variant="primary" type="submit" data-story="confirm-illustrate" disabled={busy}>
+          <Sparkles aria-hidden />
+          {busy ? '正在配景…' : '确认配景'}
+        </Button>
+      </div>
     </Form>
   )
 }
+
 export default function Reader({ book, session, at }: ReaderProps) {
-  const { open } = useDiary()
+  const {
+    open,
+    data: { ai },
+  } = useDiary()
   const { toggle } = useReader()
   const [index, setIndex] = useState(at)
   const story = book.story,
@@ -149,7 +63,9 @@ export default function Reader({ book, session, at }: ReaderProps) {
         e.metaKey ||
         e.altKey ||
         (e.target instanceof Element &&
-          e.target.closest('[role="combobox"],[role="listbox"],textarea,input'))
+          e.target.closest(
+            '[role="combobox"],[role="listbox"],[role="alertdialog"],textarea,input',
+          ))
       )
         return
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -182,8 +98,24 @@ export default function Reader({ book, session, at }: ReaderProps) {
       >
         <Art story={story} index={index} />
         <div className="storyWords">
-          <div className="storyIndex">
-            <span>第 {index + 1} 页</span>
+          <div className="storyIndex flex-wrap gap-x-2">
+            <span className="mr-auto">第 {index + 1} 页</span>
+            {ai?.speech && <Narration book={book} index={index} />}
+            {ai?.storyboard && (
+              <Button
+                data-story="illustrate"
+                className="text-brand"
+                onClick={() =>
+                  open(
+                    '为第 ' + (index + 1) + ' 页重新配景',
+                    <SceneConfirmation book={book} session={session} at={index} />,
+                  )
+                }
+              >
+                <Sparkles aria-hidden />
+                AI 重新配景
+              </Button>
+            )}
             <Button
               data-story="edit"
               onClick={() =>

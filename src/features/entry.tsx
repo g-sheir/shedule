@@ -4,6 +4,7 @@ import { Camera, Check, Leaf, MapPin, Pencil, Plus, Trash2, X } from 'lucide-rea
 import { useDiary } from '@/lib/diary'
 import { categories, labels, type Entry, type Kind, type Photo } from '@/lib/model'
 import { cn, today, week, weekday, longDay } from '@/lib/utils'
+import { WritingHelp } from './journal-assistant'
 import { resize } from '@/lib/cloud'
 import { Button, Choices, TextArea, TextField, Select, Input } from '@/components/ui/controls'
 import { Actions, Form, DeleteButton } from '@/components/forms'
@@ -117,7 +118,9 @@ function EntryDetails({ entry: x }: { entry: Entry }) {
   )
 }
 function EntryEditor({ kind, entry }: { kind: Kind; entry?: Entry }) {
-  const { save, start, page, go, setStart, error } = useDiary()
+  const { save, start, page, go, setStart, error, data } = useDiary()
+  const [title, setTitle] = useState(entry?.title ?? '')
+  const [body, setBody] = useState(entry?.body ?? '')
   const [type, setType] = useState(kind),
     [tag, setTag] = useState(entry?.tag || categories[0])
   const [photos, setPhotos] = useState(entry?.photos ?? [])
@@ -170,7 +173,8 @@ function EntryEditor({ kind, entry }: { kind: Kind; entry?: Entry }) {
       <TextField
         label={plan ? '计划内容' : out ? '活动名称' : '标题'}
         name="title"
-        defaultValue={entry?.title}
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
         maxLength={60}
         required
         placeholder={plan ? '例如，全家一起做早餐' : out ? '例如，湖边野餐' : '今天发生了什么？'}
@@ -234,9 +238,23 @@ function EntryEditor({ kind, entry }: { kind: Kind; entry?: Entry }) {
         label={(plan ? '计划备注' : '记录详情') + '（选填）'}
         placeholder={plan ? '有什么需要提前准备的？' : '写下值得记住的小细节…'}
         maxLength={4000}
-        defaultValue={entry?.body}
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
       />
       {!plan && <Photos photos={photos} update={setPhotos} />}
+      {data.ai?.text && !measuring && (
+        <WritingHelp
+          key={type}
+          plan={plan}
+          body={body}
+          title={title}
+          photos={photos}
+          apply={(result) => {
+            if (result.title) setTitle(result.title)
+            setBody(result.text)
+          }}
+        />
+      )}
       <Actions label={plan ? '保存计划' : out ? '保存打卡' : '保存记录'} />
     </Form>
   )

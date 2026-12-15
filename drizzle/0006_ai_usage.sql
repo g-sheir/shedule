@@ -1,0 +1,5 @@
+CREATE TABLE ai_usage (
+  owner TEXT PRIMARY KEY NOT NULL,
+  day TEXT NOT NULL,
+  attempts INTEGER NOT NULL
+);
