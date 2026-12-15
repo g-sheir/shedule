@@ -17,13 +17,13 @@ import type { Book } from '@/lib/model'
 import { Art, Cover } from '@/components/illustration'
 import { TaskRow } from './plans'
 import { Schedule } from './schedule'
-import { Creator } from './reader'
+import { Creator } from './creator'
 import { useReader } from './use-reader'
 
 const tabs = { shelf: '我的书架', upcoming: '待讲计划', history: '已讲记录' }
 export default function Library() {
   const {
-    data: { books, readings },
+    data: { books, readings, ai },
     open,
     shelf,
     setShelf,
@@ -51,7 +51,7 @@ export default function Library() {
       <section className="createBanner">
         <div>
           <h2>今天讲个新故事</h2>
-          <p>选主题创作，或为自己的故事配图</p>
+          <p>{ai?.text ? '写下灵感，让 AI 编成绘本' : '选主题创作，或为自己的故事配图'}</p>
           <Button
             variant="primary"
             data-story="create"
