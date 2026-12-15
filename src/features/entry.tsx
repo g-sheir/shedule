@@ -259,7 +259,7 @@ function EntryEditor({ kind, entry }: { kind: Kind; entry?: Entry }) {
     </Form>
   )
 }
-function Photos({ photos, update }: { photos: Photo[]; update: (photos: Photo[]) => void }) {
+export function Photos({ photos, update }: { photos: Photo[]; update: (photos: Photo[]) => void }) {
   const album = useRef<HTMLInputElement>(null),
     camera = useRef<HTMLInputElement>(null)
   const { run } = useDiary()

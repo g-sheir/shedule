@@ -2,7 +2,7 @@ import type { profiles, entries, books, readings } from '../../server/db/schema'
 export const labels = { growth: '成长记录', plan: '家庭计划', outing: '周末打卡' }
 export const categories = ['成长瞬间', '第一次', '童言童语', '身高体重', '亲子时光', '小小作品']
 export type Kind = keyof typeof labels
-export type Page = Kind | 'drawing' | 'library' | 'home' | 'history'
+export type Page = Kind | 'origami' | 'drawing' | 'library' | 'home' | 'history'
 export type Photo = string | number
 export type StoryPage = {
   scene: number

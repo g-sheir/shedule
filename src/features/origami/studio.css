@@ -1,0 +1,401 @@
+.folds {
+  max-width: 970px;
+  --muted: #66776e;
+  --edge: #e8e9de;
+}
+.fold-heading,
+.fold-heading span,
+.fold-projects button,
+.fold-step,
+.fold-materials,
+.fold-tip strong,
+.fold-buttons,
+.fold-success,
+.fold-receipt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fold-heading,
+.fold-step {
+  justify-content: space-between;
+}
+.fold-heading {
+  margin: 2px 0 18px;
+}
+.fold-heading span {
+  color: #386f4e;
+  font-size: 0.92rem;
+  border-radius: 24px;
+  background: #e9f3e3;
+  padding: 7px 14px;
+}
+.fold-projects {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.fold-projects button {
+  justify-content: flex-start;
+  padding: 14px 12px;
+  gap: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 19px;
+  background: white;
+  text-align: left;
+  position: relative;
+}
+.fold-projects button:hover,
+.fold-projects button[aria-pressed='true'] {
+  background: #f3f9ec;
+  color: #306d46;
+  border-color: #458259;
+  box-shadow: inset 0 0 0 1px #458259;
+}
+.fold-projects strong,
+.fold-projects small,
+.fold-record small {
+  display: block;
+}
+.fold-projects small,
+.fold-record small {
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+.fold-paper {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fold-layers {
+  filter: drop-shadow(0 2px 1.6px #533e2624);
+}
+.fold-projects .fold-paper,
+.fold-receipt .fold-paper {
+  width: 74px;
+  height: 68px;
+}
+.fold-badge {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  color: var(--green);
+  width: 17px;
+}
+.fold-materials {
+  margin: 18px 2px 12px;
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+.fold-materials strong {
+  color: var(--green);
+}
+.fold-materials span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.fold-tutorial {
+  display: grid;
+  grid-template-columns: 1.32fr 1fr;
+  gap: 12px;
+  padding: 12px;
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 25px;
+}
+.fold-scene {
+  position: relative;
+  display: grid;
+  grid-template-rows: 36px 1fr 46px;
+  place-items: center;
+  min-width: 0;
+  min-height: 408px;
+  padding: 14px;
+  background:
+    radial-gradient(#ddd9c9 0.9px, transparent 1px) center/17px 17px,
+    #fcf7ec;
+  border-radius: 17px;
+}
+.fold-direction {
+  justify-self: start;
+  color: #745534;
+  background: #f7e9cd;
+  font-size: 0.83rem;
+  font-weight: 600;
+  padding: 4px 13px;
+  border-radius: 99px;
+}
+.fold-stage {
+  position: absolute;
+  inset: 47px 18px 63px;
+  display: grid;
+  place-items: center;
+}
+.fold-stage .fold-paper {
+  position: absolute;
+  inset: 0;
+}
+.fold-stage .fold-layers {
+  filter: drop-shadow(0 3.5px 3px #7757342e);
+}
+.fold-play {
+  grid-row: 3;
+  border-radius: 30px;
+  padding: 10px 20px;
+  color: #704922;
+  background: white;
+  box-shadow: 0 2px 7px #66431512;
+  border: 1px solid #eedfc9;
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+.fold-play:hover {
+  background: #fffaf0;
+  color: #814d17;
+}
+.fold-play svg {
+  width: 16px;
+  height: 16px;
+}
+.fold-instructions {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 18px 14px 14px;
+}
+.fold-step {
+  margin-bottom: 9px;
+  font-size: 0.91rem;
+  color: var(--green);
+  font-weight: 600;
+}
+.fold-step button {
+  min-height: 37px;
+}
+.fold-track {
+  display: flex;
+  gap: 5px;
+}
+.fold-track span {
+  height: 5px;
+  border-radius: 9px;
+  background: #edf0e8;
+  flex: 1;
+}
+.fold-track .done {
+  background: #67a374;
+}
+.fold-copy h2 {
+  font-size: 1.44rem;
+  margin: 24px 0 9px;
+}
+.fold-copy p {
+  font-size: 1.08rem;
+  line-height: 1.8;
+}
+.fold-tip {
+  background: #f2f6ed;
+  border-radius: 15px;
+  padding: 13px 16px;
+  margin: 18px 0;
+  color: #506454;
+  font-size: 0.94rem;
+}
+.fold-tip strong {
+  margin-bottom: 3px;
+  color: #3b724c;
+  font-size: 0.88rem;
+}
+.fold-tip svg {
+  width: 16px;
+  height: 16px;
+}
+.fold-buttons {
+  margin-top: auto;
+  gap: 12px;
+}
+.fold-buttons button {
+  flex: 1;
+  min-height: 48px;
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+.fold-success {
+  color: var(--green);
+  font-size: 0.92rem;
+  margin-bottom: 10px;
+}
+.fold-history {
+  background: white;
+  border-radius: 22px;
+  padding: 20px 26px;
+  border: 1px solid var(--edge);
+  margin-top: 18px;
+}
+.fold-history h2 {
+  font-size: 1.14rem;
+}
+.fold-history > p {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin-top: 5px;
+}
+.fold-record {
+  width: 100%;
+  text-align: left;
+  padding: 10px 0;
+  gap: 14px;
+}
+.fold-record + .fold-record {
+  border-top: 1px solid var(--edge);
+}
+.fold-record > .fold-paper,
+.fold-record > .mini {
+  width: 55px;
+  height: 48px;
+}
+.fold-record > span:not(.photo) {
+  min-width: 0;
+  flex: 1;
+}
+.fold-record strong,
+.fold-record small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fold-receipt {
+  border-radius: 14px;
+  background: #faf7ed;
+  padding: 8px 14px;
+  gap: 14px;
+}
+.fold-receipt p {
+  font-size: 0.86rem;
+  color: #6c725f;
+}
+@media (max-width: 920px) {
+  .fold-projects button {
+    gap: 6px;
+    padding: 10px 8px;
+  }
+  .fold-projects .fold-paper {
+    width: 60px;
+    height: 57px;
+  }
+  .fold-projects small {
+    font-size: 0.74rem;
+  }
+  .fold-tutorial {
+    grid-template-columns: 1.1fr 1fr;
+  }
+  .fold-instructions {
+    padding: 7px;
+  }
+}
+@media (max-width: 730px) {
+  .fold-heading {
+    margin: 0 0 12px;
+  }
+  .fold-heading span {
+    font-size: 0.8rem;
+    padding: 6px 10px;
+  }
+  .fold-projects {
+    gap: 6px;
+  }
+  .fold-projects button {
+    flex-direction: column;
+    gap: 0;
+    text-align: center;
+    padding: 5px 0 7px;
+    border-radius: 14px;
+    font-size: 0.9rem;
+  }
+  .fold-projects .fold-paper {
+    width: 54px;
+    height: 49px;
+  }
+  .fold-projects small {
+    display: none;
+  }
+  .fold-badge {
+    width: 14px;
+    top: 1px;
+    right: 3px;
+  }
+  .fold-materials {
+    font-size: 0.83rem;
+    margin: 12px 0 9px;
+    gap: 5px;
+  }
+  .fold-materials span {
+    font-size: 0.74rem;
+  }
+  .fold-tutorial {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    border-radius: 20px;
+  }
+  .fold-scene {
+    min-height: 0;
+    height: clamp(192px, 25dvh, 262px);
+    padding: 9px;
+    grid-template-rows: 24px 1fr 38px;
+  }
+  .fold-stage {
+    inset: 11px 10px 43px;
+  }
+  .fold-direction {
+    font-size: 0.74rem;
+    padding: 3px 9px;
+    z-index: 1;
+  }
+  .fold-play {
+    min-height: 37px;
+    padding: 5px 15px;
+    font-size: 0.84rem;
+  }
+  .fold-instructions {
+    padding: 2px 8px 7px;
+  }
+  .fold-step {
+    font-size: 0.85rem;
+    margin-bottom: 2px;
+  }
+  .fold-copy h2 {
+    font-size: 1.17rem;
+    margin: 12px 0 4px;
+  }
+  .fold-copy p {
+    font-size: 0.98rem;
+    line-height: 1.6;
+  }
+  .fold-tip {
+    margin: 9px 0 11px;
+    padding: 8px 12px;
+    font-size: 0.87rem;
+  }
+  .fold-buttons button {
+    min-height: 44px;
+    padding: 6px;
+    font-size: 0.95rem;
+  }
+  .fold-history {
+    padding: 15px 18px;
+    margin-top: 12px;
+  }
+}
+@media (max-width: 420px) {
+  .fold-materials span {
+    display: none;
+  }
+  .fold-projects button {
+    font-size: 0.82rem;
+  }
+}

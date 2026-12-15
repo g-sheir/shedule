@@ -7,6 +7,7 @@ import {
   LibraryBig,
   MapPin,
   Palette,
+  Origami,
 } from 'lucide-react'
 import { DiaryProvider, useDiary } from '@/lib/diary'
 import { labels, type Page } from '@/lib/model'
@@ -16,12 +17,14 @@ import { Plans } from '@/features/plans'
 import { Settings } from '@/features/settings'
 const Library = lazy(() => import('@/features/library'))
 const Drawing = lazy(() => import('@/features/drawing/studio'))
+const OrigamiStudio = lazy(() => import('@/features/origami/studio'))
 const navigation = [
   ['home', '家庭首页', '首页', House],
   ['growth', labels.growth, '成长', BookOpen],
   ['plan', labels.plan, '计划', CalendarCheck],
   ['library', '绘本馆', '绘本', LibraryBig],
   ['drawing', '学画画', '画画', Palette],
+  ['origami', '亲子折纸', '折纸', Origami],
   ['outing', labels.outing, '周末', MapPin],
 ] as const
 function Header() {
@@ -80,6 +83,8 @@ export function DiaryApp({ page }: { page: Page }) {
             <Library />
           ) : page === 'drawing' ? (
             <Drawing />
+          ) : page === 'origami' ? (
+            <OrigamiStudio />
           ) : (
             <Timeline key={page} page={page} />
           )}
