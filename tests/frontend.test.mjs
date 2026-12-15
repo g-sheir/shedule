@@ -2,6 +2,35 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { choose, isolatedPage } from './browser.mjs'
 
+test('date pickers still open and preserve drafts when later script requests fail', async (t) => {
+  const { page, origin } = await isolatedPage(t, { viewport: { width: 1280, height: 920 } })
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(origin + '/?page=growth')
+  await page.getByRole('button', { name: '记一笔', exact: true }).click()
+  const title = page.locator('.sheet [name=title]')
+  await title.fill('小芽学画画')
+  // Simulate an open tab whose build has been replaced on the server.
+  await page.route('**/assets/*.js', (route) => route.fulfill({ status: 404, body: '' }))
+  for (const [kind, label] of [
+    ['growth', '记录日期'],
+    ['outing', '出游日期'],
+    ['plan', '计划日期'],
+  ]) {
+    await page.locator('[data-type=' + kind + ']').click()
+    await page.getByRole('button', { name: new RegExp(label) }).click()
+    await page.getByRole('grid').waitFor()
+    await page.getByRole('button', { name: '上个月' }).click()
+    const first = page.getByRole('grid').locator('button:not(:disabled)').first()
+    const chosen = await first.getAttribute('aria-label')
+    await first.click()
+    await page.getByRole('grid').waitFor({ state: 'hidden' })
+    assert.equal(await page.locator('[data-slot=date-picker] button').innerText(), chosen)
+    assert.equal(await title.inputValue(), '小芽学画画')
+  }
+  assert.deepEqual(errors, [])
+})
+
 test('profile, timeline, photo backup, plan completion and offline recovery in React', async (t) => {
   const { page, origin } = await isolatedPage(t)
   const errors = []
@@ -50,9 +79,11 @@ test('profile, timeline, photo backup, plan completion and offline recovery in R
   await click('周末打卡')
   await page.getByText('捡贝壳').waitFor()
   await page.getByRole('combobox', { name: '筛选' }).press('Enter')
-  await page.getByRole('listbox').waitFor()
+  await page.locator('[role=option][aria-selected=true]:focus').waitFor()
   await page.keyboard.press('ArrowDown')
+  await page.locator('[role=option]:focus').filter({ hasText: '海边' }).waitFor()
   await page.keyboard.press('Enter')
+  await page.getByRole('listbox').waitFor({ state: 'hidden' })
   assert.equal(await page.locator('#category').innerText(), '海边')
   await choose(page, '筛选', '全部地点')
   assert.equal(await page.locator('#category').innerText(), '全部地点')

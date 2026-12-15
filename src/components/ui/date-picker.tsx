@@ -1,13 +1,13 @@
 import { ScrollArea } from './scroll-area'
-import { lazy, Suspense, useState, useId, useSyncExternalStore } from 'react'
+import { useState, useId, useSyncExternalStore } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { Popover } from '@base-ui/react/popover'
 import { CalendarDays, X } from 'lucide-react'
 import { today, longDay, cn } from '@/lib/utils'
 import { Button } from './button'
 import { Input } from './controls'
+import Calendar from './calendar'
 
-const Calendar = lazy(() => import('./calendar'))
 const compact = '(max-width: 640px), (max-height: 780px)'
 function subscribe(callback: () => void) {
   const query = window.matchMedia(compact)
@@ -69,11 +69,7 @@ export function DatePicker({
           <X className="size-4" />
         </Button>
       </div>
-      <Suspense
-        fallback={<div className="grid h-72 place-items-center text-brand">正在打开日历…</div>}
-      >
-        <Calendar value={value} min={min} max={max} onSelect={select} />
-      </Suspense>
+      <Calendar value={value} min={min} max={max} onSelect={select} />
       <div className="calendar-actions mt-3 flex justify-between border-0 border-t border-solid border-[#e8eee5] pt-3">
         {!required && (
           <Button variant="link" disabled={!value} onClick={() => select('')}>

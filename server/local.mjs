@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { readdirSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { extname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -14,6 +15,14 @@ const types = {
   '.png': 'image/png',
   '.woff2': 'font/woff2',
 }
+// A running server keeps its original SSR manifest. Serve that same build's
+// hashed chunks even when a test or another build replaces dist/client.
+const assets = new Map()
+for (const file of readdirSync('dist/client/assets')) {
+  if (!/^[a-zA-Z0-9._-]+\.(js|css)$/.test(file)) continue
+  assets.set('/assets/' + file, readFileSync('dist/client/assets/' + file))
+}
+
 export function developmentServer(directory) {
   const local = localStorageBindings(directory)
   const serve = getRequestListener(async (request) => {
@@ -21,7 +30,7 @@ export function developmentServer(directory) {
     const type = types[extname(url.pathname)]
     if (type && /^\/(assets\/)?[a-zA-Z0-9._-]+$/.test(url.pathname)) {
       try {
-        const bytes = await readFile('dist/client' + url.pathname)
+        const bytes = assets.get(url.pathname) ?? (await readFile('dist/client' + url.pathname))
         return new Response(bytes, {
           headers: {
             'Content-Type': type,

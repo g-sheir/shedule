@@ -14,6 +14,12 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  const pick=(label,text)=>choose(page,label,text,'tap');
  const tap=s=>loc(s).first().tap();
  const closed=()=>loc('.sheet').waitFor({state:'hidden'});
+ const checkDate=async label=>{
+   await page.getByRole('button',{name:new RegExp(label)}).tap();
+   await page.getByRole('grid').waitFor();
+   await page.getByRole('button',{name:'关闭日历'}).tap();
+   await page.getByRole('grid').waitFor({state:'hidden'});
+ };
  const save=async()=>{await tap('.sheet .actions .primary');await closed()};
  const check=async (label)=>{
    const issues=await page.evaluate(()=>{
@@ -103,6 +109,7 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await pick('每天讲读时间分钟','59');
  assert.equal(await loc('[name=time]').inputValue(),'07:59');
  await sweep('schedule');
+ await checkDate('开始日期');
  await page.getByRole('button',{name:/结束日期/}).tap();
  await page.getByRole('grid').waitFor();
  await shot('endDate');
@@ -135,6 +142,7 @@ test('responsive layouts and shared reading journey', {timeout:120000}, async t=
  await tap('[data-shelf=history]');
  await page.getByText('想再讲一遍。').waitFor();
  await tap('[data-session]');
+ await checkDate('讲读日期');
  assert.equal(await loc('[name=time]').inputValue(),'07:59');
  await pick('讲读时间小时','18');
  await pick('讲读时间分钟','15');

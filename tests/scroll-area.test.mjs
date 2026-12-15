@@ -53,6 +53,7 @@ test('the sheet and year menu scroll independently with wheel, thumb and keyboar
   await page.getByRole('button', { name: '关闭日历' }).click()
   await page.getByRole('combobox', { name: '记录分类' }).click()
   await list.waitFor()
+  await page.locator(menuBar).waitFor({ state: 'detached' })
   assert.equal(await page.locator(menuBar).count(), 0)
 })
 
