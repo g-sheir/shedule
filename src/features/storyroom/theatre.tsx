@@ -1,17 +1,21 @@
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useState, useMemo, useRef } from 'react'
 import {
   CanvasTexture,
   DoubleSide,
   SRGBColorSpace,
   TextureLoader,
   type Group,
-  type Mesh,
-  type PlaneGeometry,
+  type MeshBasicMaterial,
+  type MeshStandardMaterial,
+  BackSide,
+  PlaneGeometry,
 } from 'three'
 import { Cast, Block, DisplayShelf } from './models'
 import { landscape } from './landscape'
 import { chapters, type SceneProps } from './story'
+
+import { advance, createTurn, curl, ease } from './turn'
 
 function painted(width: number, height: number, draw: (pen: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas')
@@ -56,44 +60,46 @@ function coverArt(image: HTMLImageElement) {
   })
 }
 
-// Curl a subdivided page around the spine, keeping its bound edge fixed.
-function bendPage(geometry: PlaneGeometry, progress: number) {
-  const { position, uv } = geometry.attributes
-  for (let i = 0; i < position.count; i++) {
-    const s = uv.getX(i)
-    const a = progress * Math.PI - Math.sin(progress * Math.PI) * s * 0.56
-    position.setXYZ(i, 3.55 * s * Math.cos(a), 3.55 * s * Math.sin(a), 4.36 * (0.5 - uv.getY(i)))
-  }
-  position.needsUpdate = true
-  geometry.computeVertexNormals()
+// A continuous print across the binding. Each half is also used as the
+// appropriate face of the moving sheet, so landing doesn't swap its colors.
+function pagePrint(index: number) {
+  const { land, sky } = chapters[index]
+  return painted(512, 640, (pen) => {
+    pen.fillStyle = '#ffedc9'
+    pen.fillRect(0, 0, 512, 640)
+    const wash = pen.createLinearGradient(0, 0, 0, 640)
+    wash.addColorStop(0, land[1])
+    wash.addColorStop(0.4, land[2])
+    wash.addColorStop(1, sky[0])
+    pen.fillStyle = wash
+    pen.fillRect(0, 12, 500, 616)
+    pen.strokeStyle = '#ffd4979c'
+    pen.lineWidth = 1.8
+    pen.strokeRect(-6, 24, 494, 592)
+    for (let i = 0; i < 60; i++) {
+      const x = 18 + ((i * 137) % 452),
+        y = 38 + ((i * i * 17) % 557)
+      pen.fillStyle = i % 4 ? '#ffebaa68' : '#ffe49d'
+      pen.beginPath()
+      pen.arc(x, y, 1 + (i % 3), 0, Math.PI * 2)
+      pen.fill()
+      if (!(i % 4)) {
+        pen.fillRect(x - 7, y - 0.6, 14, 1.2)
+        pen.fillRect(x - 0.6, y - 9, 1.2, 18)
+      }
+    }
+    const binding = pen.createLinearGradient(0, 0, 52, 0)
+    binding.addColorStop(0, '#0a102b99')
+    binding.addColorStop(0.37, '#0a102b33')
+    binding.addColorStop(1, '#0a102b00')
+    pen.fillStyle = binding
+    pen.fillRect(0, 0, 52, 640)
+  })
 }
 
-function PopUp({
-  scene,
-  index,
-  scale,
-}: {
-  scene: SceneProps
-  index: number
-  scale: React.RefObject<Group>
-}) {
-  const texture = useLoader(TextureLoader, landscape(index))
-  texture.colorSpace = SRGBColorSpace
-  return (
-    <group ref={scale} position-y={0.193}>
-      <mesh position={[0, 0.002, 0]} rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[6.92, 4.16]} />
-        <meshStandardMaterial color={chapters[index].land[2]} roughness={0.85} />
-      </mesh>
-      <Block at={[0, 0.008, 0]} size={[0.032, 0.009, 4.18]} color="#162747" />
-      <mesh position={[0, 1.55, -1.83]}>
-        <planeGeometry args={[6.86, 3.16]} />
-        <meshBasicMaterial map={texture} alphaTest={0.5} />
-      </mesh>
-      <Cast key={index} {...scene} page={index} />
-    </group>
-  )
-}
+const backdrops = chapters.map((_, i) => landscape(i))
+const pageWidth = 3.55,
+  depth = 4.36
 
 function Stage({ onFail, ...scene }: SceneProps & { onFail: () => void }) {
   const { size, camera, gl } = useThree()
@@ -101,64 +107,84 @@ function Stage({ onFail, ...scene }: SceneProps & { onFail: () => void }) {
   const shelf = useRef<Group>(null!),
     book = useRef<Group>(null!),
     lid = useRef<Group>(null!)
-  const upright = useRef<Group>(null!),
-    leaf = useRef<Mesh<PlaneGeometry>>(null!)
-  const cover = useLoader(TextureLoader, '/bunny-star.png')
+  const rise = useRef(0)
+  const panel = useRef<Group>(null!)
+  const panelInk = useRef<MeshBasicMaterial>(null!)
+  const left = useRef<MeshBasicMaterial>(null!),
+    right = useRef<MeshBasicMaterial>(null!)
+  const front = useRef<MeshStandardMaterial>(null!),
+    back = useRef<MeshStandardMaterial>(null!)
+  const leaf = useRef<Group>(null!)
+  // Load all five local SVGs together, before turning is possible. A page
+  // change must never suspend the canvas or unmount the outgoing scene.
+  const [cover, ...skies] = useLoader(TextureLoader, ['/bunny-star.png', ...backdrops])
   const artwork = useMemo(() => coverArt(cover.image as HTMLImageElement), [cover])
   const wood = useMemo(woodGrain, [])
+  const prints = useMemo(() => chapters.map((_, i) => pagePrint(i)), [])
+  const sheet = useMemo(() => new PlaneGeometry(pageWidth, depth, 44, 12), [])
   useEffect(
     () => () => {
       wood.dispose()
       artwork.dispose()
+      sheet.dispose()
+      prints.forEach((p) => p.dispose())
     },
-    [wood, artwork],
+    [wood, artwork, sheet, prints],
   )
   useEffect(() => {
     const canvas = gl.domElement
     canvas.addEventListener('webglcontextlost', onFail)
     return () => canvas.removeEventListener('webglcontextlost', onFail)
   }, [gl, onFail])
-  const motion = useRef({
-    previous: page,
-    opening: page === null ? 0 : 1,
-    progress: 1,
-    direction: 1,
-  })
-  useLayoutEffect(() => {
-    const state = motion.current
-    if (page !== null && state.previous !== null && page !== state.previous) {
-      state.direction = Math.sign(page - state.previous)
-      state.progress = 0
-    } else state.progress = 1
-    state.previous = page
-  }, [page])
+
+  const turn = useRef(createTurn(page))
+  const [cast, setCast] = useState(page ?? 0)
   useFrame(({ invalidate }, delta) => {
-    const state = motion.current
-    const dt = reduced ? 1 : Math.min(0.07, delta)
-    state.opening = Math.max(0, Math.min(1, state.opening + (page === null ? -1 : 1) * dt * 1.26))
-    state.progress = Math.min(1, state.progress + dt * 1.38)
-    const open = (1 - Math.cos(state.opening * Math.PI)) * 0.5
-    const zoom = Math.min(size.width / (5.8 + 2 * open), size.height / 5.55)
+    const state = turn.current
+    const {
+      shown,
+      popup,
+      turning,
+      angle,
+      lift,
+      cover: opened,
+      ...ink
+    } = advance(state, page, Math.min(delta, 0.064), reduced)
+    if (shown !== cast) setCast(shown)
+    if (!reduced && (page !== null || state.opening > 0)) invalidate()
+    const arc = Math.sin(opened * Math.PI)
+    const sweep = turning ? Math.sin(angle * Math.PI) : 0
+    const zoom = Math.min(size.width / (6.48 + 1.32 * opened), size.height / (5.65 + 0.34 * arc))
     if (camera.zoom !== zoom) {
       camera.zoom = zoom
       camera.updateProjectionMatrix()
     }
-    // The shelf is still. Only animate while opening, closing or reading.
-    if (!reduced && (page !== null || open > 0)) invalidate()
-    shelf.current.visible = open < 1
-    shelf.current.position.y = -open * 5
-    book.current.position.set(-1.82 * (1 - open), -open * 1.17, 0)
-    book.current.rotation.set(1.46 - open * 1.06, (1 - open) * -0.125, 0, 'YXZ')
-    lid.current.rotation.z = -(1 - open) * Math.PI
-    leaf.current.visible = state.progress < 1
-    if (leaf.current.visible)
-      bendPage(leaf.current.geometry, state.direction > 0 ? state.progress : 1 - state.progress)
-    if (upright.current) {
-      const t = Math.max(0, Math.min(1, (Math.min(open, state.progress) - 0.56) / 0.44))
-      upright.current.visible = t > 0
-      upright.current.scale.y = 1 - (1 - t) ** 3
+    shelf.current.visible = lift < 1
+    shelf.current.position.y = -lift * 5
+    book.current.position.set(-1.82 * (1 - opened), -1.28 * lift - 0.16 * arc, 0)
+    book.current.rotation.set(1.46 - 1.06 * lift, (1 - lift) * -0.125, 0, 'YXZ')
+    lid.current.rotation.z = -(1 - opened) * Math.PI
+
+    left.current.map = prints[ink.left]
+    right.current.map = prints[ink.right]
+    // A moving soft shadow follows the sheet across the binding.
+    const shade = 0.42 * Math.pow(sweep, 0.65)
+    left.current.color.setScalar(1 - shade * angle)
+    right.current.color.setScalar(1 - shade * (1 - angle))
+    leaf.current.visible = turning
+    if (turning) {
+      front.current.map = prints[ink.front]
+      back.current.map = prints[ink.back]
+      curl(sheet, angle)
     }
-  })
+    const scenery = ease(popup, 0, 0.47)
+    panel.current.visible = scenery > 0
+    panel.current.rotation.x = ((1 - scenery) * Math.PI) / 2
+    panelInk.current.opacity = ease(scenery, 0.04, 0.38)
+    skies[shown].colorSpace = SRGBColorSpace
+    panelInk.current.map = skies[shown]
+    rise.current = ease(popup, 0.445, 1)
+  }, -1)
   return (
     <>
       <hemisphereLight args={['#fff4e2', '#e2b2b4', 1.65]} />
@@ -170,19 +196,47 @@ function Stage({ onFail, ...scene }: SceneProps & { onFail: () => void }) {
       <group ref={book}>
         <Block at={[1.82, -0.175, 0]} size={[3.68, 0.12, 4.55]} color="#224177" />
         <Block at={[1.79, 0.028, 0]} size={[3.55, 0.29, 4.38]} color="#ffe2a9" />
-        <group ref={lid} onClick={page === null ? interact : undefined}>
-          <Block at={[-1.82, -0.175, 0]} size={[3.68, 0.12, 4.55]} color="#203962" />
-          <Block at={[-1.79, 0.028, 0]} size={[3.55, 0.29, 4.38]} color="#ffe2a9" />
-          <mesh position={[-1.82, -0.24, 0]} rotation={[Math.PI / 2, 0, Math.PI]}>
-            <planeGeometry args={[3.61, 4.51]} />
-            <meshBasicMaterial map={artwork} />
+        <mesh position={[pageWidth / 2, 0.18, 0]} rotation-x={-Math.PI / 2}>
+          <planeGeometry args={[pageWidth, depth]} />
+          <meshBasicMaterial ref={right} map={prints[0]} />
+        </mesh>
+        <group ref={lid} position-y={0.184} onClick={page === null ? interact : undefined}>
+          <group position-y={-0.184}>
+            <Block at={[-1.82, -0.175, 0]} size={[3.68, 0.12, 4.55]} color="#203962" />
+            <Block at={[-1.79, 0.028, 0]} size={[3.55, 0.29, 4.38]} color="#ffe2a9" />
+            <mesh position={[-1.82, -0.24, 0]} rotation={[Math.PI / 2, 0, Math.PI]}>
+              <planeGeometry args={[3.61, 4.51]} />
+              <meshBasicMaterial map={artwork} />
+            </mesh>
+            <mesh position={[-pageWidth / 2, 0.18, 0]} rotation-x={-Math.PI / 2} scale-x={-1}>
+              <planeGeometry args={[pageWidth, depth]} />
+              <meshBasicMaterial ref={left} map={prints[0]} />
+            </mesh>
+          </group>
+        </group>
+        <group position-y={0.19} ref={leaf}>
+          <mesh geometry={sheet} frustumCulled={false}>
+            <meshStandardMaterial ref={front} map={prints[0]} roughness={0.94} />
+          </mesh>
+          <mesh geometry={sheet} frustumCulled={false}>
+            <meshStandardMaterial ref={back} map={prints[0]} roughness={0.94} side={BackSide} />
           </mesh>
         </group>
-        <mesh position={[0, 0.208, 0]} ref={leaf} frustumCulled={false}>
-          <planeGeometry args={[3.55, 4.36, 30, 1]} />
-          <meshStandardMaterial color="#ffe8bf" side={DoubleSide} />
-        </mesh>
-        {page !== null && <PopUp scene={scene} index={page} scale={upright} />}
+        <group ref={panel} position={[0, 0.201, -2.035]}>
+          <mesh position-y={1.58}>
+            <planeGeometry args={[6.86, 3.16]} />
+            <meshBasicMaterial
+              ref={panelInk}
+              map={skies[0]}
+              side={DoubleSide}
+              transparent
+              alphaTest={0.05}
+            />
+          </mesh>
+        </group>
+        <group position-y={0.193}>
+          <Cast {...scene} page={cast} rise={rise} />
+        </group>
       </group>
     </>
   )

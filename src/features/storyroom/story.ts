@@ -1,3 +1,4 @@
+export const rabbitArt = '/starlight-rabbit.png'
 export const title = '小兔子的星空冒险'
 export const bookmarkKey = 'bud:star-adventure:v1'
 

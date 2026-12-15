@@ -1,4 +1,5 @@
-import { useMemo, useRef } from 'react'
+import { Rabbit } from './rabbit'
+import { useMemo, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Shape, type Group, type Texture } from 'three'
 import type { SceneProps } from './story'
@@ -26,39 +27,6 @@ function Shade({ x, z, width }: { x: number; z: number; width: number }) {
       <circleGeometry args={[1, 32]} />
       <meshBasicMaterial color="#261937" transparent opacity={0.24} depthWrite={false} />
     </mesh>
-  )
-}
-function Rabbit() {
-  const cream = '#fff1da'
-  return (
-    <group rotation-y={0.48}>
-      <Bead at={[-0.42, 0.37, -0.26]} size={[0.22, 0.22, 0.22]} color={cream} />
-      <Bead at={[0, 0.59, 0]} size={[0.48, 0.62, 0.43]} color={cream} />
-      <Bead at={[0, 1.39, 0]} size={[0.68, 0.61, 0.59]} color={cream} />
-      {[-1, 1].map((i) => (
-        <group key={i}>
-          <group position={[i * 0.27, 1.81, 0]} rotation-z={i === 1 ? -0.08 : 0.44}>
-            <Bead at={[0, 0.43, 0]} size={[0.185, 0.63, 0.15]} color={cream} />
-            <Bead at={[0, 0.47, 0.083]} size={[0.117, 0.47, 0.088]} color="#f6a994" />
-          </group>
-          <Bead at={[i * 0.285, 0.16, 0.18]} size={[0.23, 0.165, 0.32]} color={cream} />
-          <Bead
-            at={[i * 0.355, 0.675, 0.31]}
-            size={[0.15, 0.277, 0.155]}
-            angle={-i * 0.41}
-            color={cream}
-          />
-          <Bead at={[i * 0.285, 1.45, 0.54]} size={[0.063, 0.083, 0.055]} color="#3e2630" />
-          <Bead at={[i * 0.285 + 0.015, 1.485, 0.591]} size={[0.018, 0.02, 0.013]} color="white" />
-          <Bead at={[i * 0.405, 1.3, 0.461]} size={[0.096, 0.054, 0.039]} color="#ffab93" />
-          <Bead at={[i * 0.083, 1.306, 0.56]} size={[0.117, 0.099, 0.067]} color="#fff9e9" />
-        </group>
-      ))}
-      <Bead at={[0, 1.38, 0.613]} size={[0.066, 0.043, 0.044]} color="#ae5340" />
-      <Bead at={[-0.55, 0.78, 0.12]} size={[0.45, 0.13, 0.119]} angle={0.42} color="#e83f20" />
-      <Bead at={[0, 0.947, 0]} size={[0.526, 0.138, 0.52]} color="#c02b21" />
-      <Bead at={[0, 1.044, 0]} size={[0.539, 0.117, 0.518]} color="#fc542a" />
-    </group>
   )
 }
 function Star() {
@@ -131,7 +99,14 @@ function Cabin() {
     </group>
   )
 }
-export function Cast({ page, reaction, reduced, interact }: SceneProps & { page: number }) {
+export function Cast({
+  page,
+  reaction,
+  reduced,
+  interact,
+  rise,
+}: SceneProps & { page: number; rise: RefObject<number> }) {
+  const props = useRef<Group>(null!)
   const bunny = useRef<Group>(null!),
     star = useRef<Group>(null!),
     dust = useRef<Group>(null!)
@@ -140,7 +115,18 @@ export function Cast({ page, reaction, reduced, interact }: SceneProps & { page:
   const elapsed = useRef(2)
   const last = useRef(reaction)
   const y = page === 3 ? 0.4 : 0
+  const contact = useRef<Group>(null)
   useFrame((_, delta) => {
+    const open = rise.current
+    props.current.visible = open > 0
+    props.current.scale.y = Math.max(0.001, open)
+    bunny.current.visible = open > 0
+    star.current.visible = open > 0
+    if (open === 0) {
+      elapsed.current = 2
+      last.current = reaction
+      return
+    }
     if (last.current !== reaction) {
       last.current = reaction
       elapsed.current = 0
@@ -149,12 +135,22 @@ export function Cast({ page, reaction, reduced, interact }: SceneProps & { page:
     elapsed.current += Math.min(0.05, delta)
     const t = reduced ? 0 : time.current
     const hop = reduced ? 0 : Math.min(1, elapsed.current / 1.05)
-    const bounce = Math.abs(Math.sin(hop * Math.PI * 2)) * (1 - hop)
-    bunny.current.position.y = y + bounce * 0.84
-    bunny.current.rotation.z = Math.sin(t * 1.7) * 0.035 + bounce * 0.15
+    // A short anticipation, a ballistic hop and a smaller landing bounce.
+    const flight = Math.max(0, Math.min(1, (hop - 0.12) / 0.56))
+    const landing = Math.max(0, Math.min(1, (hop - 0.68) / 0.23))
+    const bounce = 4 * flight * (1 - flight) + 0.52 * landing * (1 - landing)
+    bunny.current.position.y = (y + bounce * 0.55) * open + 0.017
+    bunny.current.rotation.z = 0.018 * Math.sin(t * 1.36) + 0.09 * Math.sin(flight * 2 * Math.PI)
+    // Hinge around the feet. Account for the lean of the printed card.
+    bunny.current.rotation.x =
+      (open - 1) * (Math.PI / 2 - 0.22) +
+      open * (Math.sin(Math.min(hop / 0.12, 1) * Math.PI) * 0.12 - bounce * 0.055)
+    contact.current?.scale.setScalar(1 - bounce * 0.28)
+    star.current.scale.setScalar(open)
     star.current.position.y =
-      (page === 4 ? 2.72 : page === 3 ? 2.38 : 1.78) + Math.sin(t * 2) * 0.12 + bounce * 0.45
-    star.current.rotation.y = hop * Math.PI * 2 - 0.23
+      open *
+      ((page === 4 ? 2.72 : page === 3 ? 2.38 : 1.78) + Math.sin(t * 2) * 0.12 + bounce * 0.45)
+    star.current.rotation.y = hop * hop * (3 - 2 * hop) * Math.PI * 2 - 0.23
     star.current.rotation.z = Math.sin(t * 1.6) * 0.13
     dust.current.position.y = Math.sin(t * 1.75) * 0.09
     dust.current.rotation.y = Math.sin(t * 0.5) * 0.1
@@ -165,33 +161,72 @@ export function Cast({ page, reaction, reduced, interact }: SceneProps & { page:
   })
   return (
     <>
-      {page !== 3 && <Pine at={[-2.67, 0, -0.75]} scale={page === 1 ? 1.22 : 0.88} />}
-      {page < 3 && <Pine at={[2.74, 0, -0.64]} scale={page === 1 ? 1.36 : 0.68} />}
-      {page === 1 && <Pine at={[1.89, 0, -0.86]} scale={0.74} />}
-      {page === 2 && (
-        <group ref={ripples} position={[1.13, 0.042, 1.06]}>
-          {[0, 1, 2].map((i) => (
-            <mesh key={i} rotation-x={-Math.PI / 2}>
-              <ringGeometry args={[0.24 + i * 0.28, 0.268 + i * 0.28, 48]} />
-              <meshBasicMaterial color="#9ef5ff" />
+      <group ref={props}>
+        {page !== 3 && <Pine at={[-2.67, 0, -0.75]} scale={page === 1 ? 1.22 : 0.88} />}
+        {page < 3 && <Pine at={[2.74, 0, -0.64]} scale={page === 1 ? 1.36 : 0.68} />}
+        {page === 1 && <Pine at={[1.89, 0, -0.86]} scale={0.74} />}
+        {page === 2 && (
+          <group ref={ripples} position={[1.13, 0.042, 1.06]}>
+            {[0, 1, 2].map((i) => (
+              <mesh key={i} rotation-x={-Math.PI / 2}>
+                <ringGeometry args={[0.24 + i * 0.28, 0.268 + i * 0.28, 48]} />
+                <meshBasicMaterial color="#9ef5ff" />
+              </mesh>
+            ))}
+          </group>
+        )}
+        {page === 3 && (
+          <>
+            <Cloud at={[-2.45, 0.14, 0.5]} />
+            <Cloud at={[-0.86, 0.21, 0.56]} />
+            <Cloud at={[0.56, 0.57, 0.25]} />
+            <Cloud at={[1.98, 1, -0.2]} />
+            <Cloud at={[2.66, 1.65, -0.93]} scale={0.7} />
+          </>
+        )}
+        {page === 4 && <Cabin />}
+        {page !== 3 && (
+          <group ref={contact} position={[-0.84, 0, 0.67]}>
+            <Shade x={0} z={0} width={0.72} />
+          </group>
+        )}
+
+        <group ref={dust}>
+          {Array.from({ length: page === 1 ? 38 : 18 }, (_, i) => (
+            <mesh
+              key={i}
+              position={[
+                Math.sin(i * 1.7) * 3,
+                0.24 + ((i * 17) % 27) * 0.09,
+                Math.sin(i * 2.32) * 1.42,
+              ]}
+            >
+              <octahedronGeometry args={[0.021 + (i % 3) * 0.013]} />
+              <meshBasicMaterial color={i % 2 ? '#fff3a0' : '#ffbc48'} />
             </mesh>
           ))}
         </group>
-      )}
-      {page === 3 && (
-        <>
-          <Cloud at={[-2.45, 0.14, 0.5]} />
-          <Cloud at={[-0.86, 0.21, 0.56]} />
-          <Cloud at={[0.56, 0.57, 0.25]} />
-          <Cloud at={[1.98, 1, -0.2]} />
-          <Cloud at={[2.66, 1.65, -0.93]} scale={0.7} />
-        </>
-      )}
-      {page === 4 && <Cabin />}
-      {page !== 3 && <Shade x={-0.84} z={0.68} width={0.72} />}
+        {page !== 3 &&
+          [-3, -2.53, 2.32, 2.78, 3.1].map((x, i) => (
+            <group key={i} position={[x, 0, 1 + (i % 2) * 0.5]} scale={0.7 + (i % 3) * 0.17}>
+              <Bead at={[0, 0.2, 0]} size={[0.033, 0.24, 0.03]} color="#8bb959" />
+              <Bead
+                at={[0, 0.43, 0]}
+                size={[0.123, 0.114, 0.103]}
+                color={i % 2 ? '#ffe3a0' : '#ff8041'}
+              />
+              <Bead
+                at={[-0.095, 0.18, 0]}
+                size={[0.16, 0.059, 0.061]}
+                angle={-0.62}
+                color="#75b955"
+              />
+            </group>
+          ))}
+      </group>
       <group
         ref={bunny}
-        position={[-0.84, y, 0.63]}
+        position={[-0.84, y, 0.71]}
         scale={page === 3 ? 0.88 : 1}
         onClick={interact}
       >
@@ -200,38 +235,6 @@ export function Cast({ page, reaction, reduced, interact }: SceneProps & { page:
       <group ref={star} position={[page === 4 ? 0.54 : 1, 1.8, 0.28]} onClick={interact}>
         <Star />
       </group>
-      <group ref={dust}>
-        {Array.from({ length: page === 1 ? 38 : 18 }, (_, i) => (
-          <mesh
-            key={i}
-            position={[
-              Math.sin(i * 1.7) * 3,
-              0.24 + ((i * 17) % 27) * 0.09,
-              Math.sin(i * 2.32) * 1.42,
-            ]}
-          >
-            <octahedronGeometry args={[0.021 + (i % 3) * 0.013]} />
-            <meshBasicMaterial color={i % 2 ? '#fff3a0' : '#ffbc48'} />
-          </mesh>
-        ))}
-      </group>
-      {page !== 3 &&
-        [-3, -2.53, 2.32, 2.78, 3.1].map((x, i) => (
-          <group key={i} position={[x, 0, 1 + (i % 2) * 0.5]} scale={0.7 + (i % 3) * 0.17}>
-            <Bead at={[0, 0.2, 0]} size={[0.033, 0.24, 0.03]} color="#8bb959" />
-            <Bead
-              at={[0, 0.43, 0]}
-              size={[0.123, 0.114, 0.103]}
-              color={i % 2 ? '#ffe3a0' : '#ff8041'}
-            />
-            <Bead
-              at={[-0.095, 0.18, 0]}
-              size={[0.16, 0.059, 0.061]}
-              angle={-0.62}
-              color="#75b955"
-            />
-          </group>
-        ))}
     </>
   )
 }
@@ -268,7 +271,7 @@ export function DisplayShelf({ wood }: { wood: Texture }) {
           })}
         </group>
       ))}
-      <group position={[-2.43, -2.25, 0.56]} scale={0.53}>
+      <group position={[-2.48, -2.25, 0.56]} scale={0.487}>
         <Rabbit />
       </group>
       <group position={[2.35, -1.66, 0.42]} rotation-z={-0.22}>
