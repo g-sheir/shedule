@@ -23,7 +23,7 @@ test('HTTP server persists the profile, entries and image bytes after restart',a
     headers:{'Content-Type':'application/json','X-Bud-Request':'1',Origin:origin},
     body:JSON.stringify(body)});
   await start();
-  for(const asset of ['/','/spring.png','/bud.svg','/friends.webp','/duckling.webp','/landscapes.webp']){
+  for(const asset of ['/','/spring.png','/bud.svg','/friends.webp','/duckling.webp','/landscapes.webp','/routines.webp']){
     const res=await fetch(origin+asset)
     assert.equal(res.status,200)
     const bytes=Buffer.from(await res.arrayBuffer())

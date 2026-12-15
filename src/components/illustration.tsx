@@ -1,33 +1,32 @@
 import { cn } from '@/lib/utils'
 import type { Story } from '@/lib/model'
-import { characters, names, poses, scenes, props } from '@/lib/artwork'
+import { backgrounds, characters, names, poses, scenes, props } from '@/lib/artwork'
 export { names, poses, scenes, props }
 export const themes = {
-  sleep: '安心入睡',
-  courage: '鼓起勇气',
-  friends: '认识朋友',
-  share: '学会分享',
-  feelings: '面对生气',
-  nature: '观察自然',
+  sleep: { label: '安心入睡', scene: 10, prop: 0 },
+  meal: { label: '吃饭', scene: 12, prop: 8 },
+  brush: { label: '刷牙', scene: 14, prop: 9 },
+  courage: { label: '鼓起勇气', scene: 2, prop: 0 },
+  friends: { label: '认识朋友', scene: 5, prop: 0 },
+  share: { label: '学会分享', scene: 3, prop: 0 },
+  feelings: { label: '面对生气', scene: 4, prop: 0 },
+  nature: { label: '观察自然', scene: 7, prop: 0 },
 }
-export const covers = { sleep: 10, courage: 2, friends: 5, share: 3, feelings: 4, nature: 7 }
+
+function sprite(sheet: (typeof characters)[number]['sheet'], index: number) {
+  const { columns, rows } = sheet
+  const x = ((index % columns) * 100) / (columns - 1)
+  const y = (Math.floor(index / columns) * 100) / (rows - 1)
+  return {
+    backgroundImage: `url(${sheet.src})`,
+    backgroundSize: `${columns * 100}% ${rows * 100}%`,
+    backgroundPosition: `${x}% ${y}%`,
+  }
+}
 
 export function Actor({ hero, pose }: { hero: number; pose: number }) {
   const { sheet, row } = characters[hero]
-  const { columns, rows } = sheet
-  const x = ((pose % columns) * 100) / (columns - 1)
-  const y = ((row + Math.floor(pose / columns)) * 100) / (rows - 1)
-  return (
-    <span
-      aria-hidden
-      className="actor"
-      style={{
-        backgroundImage: `url(${sheet.src})`,
-        backgroundSize: `${columns * 100}% ${rows * 100}%`,
-        backgroundPosition: `${x}% ${y}%`,
-      }}
-    />
-  )
+  return <span aria-hidden className="actor" style={sprite(sheet, row * sheet.columns + pose)} />
 }
 function Prop({ kind, color }: { kind: number; color: string }) {
   const drawings = [
@@ -77,6 +76,35 @@ function Prop({ kind, color }: { kind: number; color: string }) {
         strokeWidth="2"
       />
     </>,
+    <>
+      <path d="M65 57 85 17" stroke="#975024" strokeWidth="8" strokeLinecap="round" />
+      <path
+        d="M10 52Q6 41 19 37Q16 26 30 26Q36 15 50 23Q60 18 68 31Q83 29 87 52"
+        fill="#fff9e4"
+        stroke="#ebc285"
+        strokeWidth="3"
+      />
+      <path d="M36 42 27 25" stroke="#88aa3a" strokeWidth="7" />
+      <path d="M15 25Q7 15 19 11Q28 0 36 12Q49 18 38 27Q29 34 15 25" fill="#5c973f" />
+      <circle cx="55" cy="36" r="9" fill="#ff983b" />
+      <rect x="32" y="80" width="36" height="10" rx="4" fill="#166d79" />
+      <path d="M4 48H96Q89 85 50 85T4 48" fill="#3299a0" />
+      <path d="M5 53H95M12 62Q48 72 88 62" stroke="#ffedac" fill="none" strokeWidth="5" />
+    </>,
+    <>
+      <g transform="rotate(28 50 50)">
+        <rect x="43" y="8" width="12" height="87" rx="6" fill="#166b72" />
+        <rect x="39" y="43" width="18" height="52" rx="9" fill="#f27748" />
+        <rect x="43" y="49" width="8" height="27" rx="4" fill="#ffd483" />
+        <path d="M44 11H24V34H44" fill="#f5ffff" stroke="#7cbad6" strokeWidth="2" />
+        <path d="M25 18H43M25 26H43" stroke="#9ad6e9" strokeWidth="3" />
+      </g>
+      <g fill="#e4fbff" stroke="#8bd5e4" strokeWidth="2">
+        <circle cx="39" cy="24" r="8" />
+        <circle cx="50" cy="13" r="6" />
+        <circle cx="28" cy="9" r="4" />
+      </g>
+    </>,
   ]
 
   return kind ? (
@@ -91,8 +119,7 @@ export function Art({ story, index = 0 }: { story: Story; index?: number }) {
   const flip = !duo && (index % 2 === 1 || p.scene === 10) && p.prop !== 6
   const size = duo ? 40 : [48, 53, 44, 49][index % 4]
   const left = duo ? 7 : flip ? 43 : index % 3 === 2 ? 24 : 9
-  const col = p.scene % 3,
-    row = Math.floor(p.scene / 3)
+  const background = backgrounds[p.scene]
   const palette = story.pages.map((page) => page.copy).join('')
   const color = palette.includes('柠檬黄')
     ? '#ffce43'
@@ -116,10 +143,7 @@ export function Art({ story, index = 0 }: { story: Story; index?: number }) {
       role="img"
       aria-label={label}
     >
-      <span
-        className="landscape"
-        style={{ backgroundPosition: col * 50 + '% ' + (row * 100) / 3 + '%' }}
-      />
+      <span className="landscape" style={sprite(background.sheet, background.index)} />
       <span className="figure" style={{ left: left + '%', width: size + '%' }}>
         <Actor hero={story.hero} pose={p.pose} />
       </span>

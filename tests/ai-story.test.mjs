@@ -104,10 +104,10 @@ test('malformed, out-of-range and extra model fields fail with a redacted respon
       ...[
         { copy: '  ' },
         { copy: '字'.repeat(301) },
-        { scene: 12 },
+        { scene: 16 },
         { pose: '2' },
         { pose: -1 },
-        { prop: 8 },
+        { prop: 10 },
         { companion: 5 },
         { companion: 0.5 },
         { image: 'https://example.org/private' },

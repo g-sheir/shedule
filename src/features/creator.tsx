@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Sparkles } from 'lucide-react'
-import { Actor, Art, names, themes, covers } from '@/components/illustration'
+import { Actor, Art, names, themes } from '@/components/illustration'
 import { Actions, Form } from '@/components/forms'
 import { TextField, TextArea, Select, Button, Choices, CheckInput } from '@/components/ui/controls'
 import { useDiary } from '@/lib/diary'
@@ -39,6 +39,7 @@ export function Creator() {
     setDrafts((previous) => ({ ...previous, [mode]: { ...previous[mode], [field]: value } }))
   }
   const custom = mode === 'custom'
+  const preview = custom ? { scene: 1, prop: 0 } : themes[theme]
   const writing = mode === 'ai'
   const unavailable = writing && !ai?.text
   const sources =
@@ -149,7 +150,7 @@ export function Creator() {
                 friend: 0,
                 question: '',
                 pages: [
-                  { scene: custom ? 1 : covers[theme], pose: 0, companion: 0, prop: 0, copy: '' },
+                  { scene: preview.scene, pose: 0, companion: 0, prop: preview.prop, copy: '' },
                 ],
               }}
             />
@@ -185,7 +186,7 @@ export function Creator() {
                   onChange={setTheme}
                   options={(Object.keys(themes) as (keyof typeof themes)[]).map((value) => ({
                     value,
-                    label: themes[value],
+                    label: themes[value].label,
                   }))}
                 />
               )}

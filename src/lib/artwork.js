@@ -9,7 +9,7 @@ export const characters = [
 ]
 export const names = characters.map((character) => character.name)
 export const poses = ['出发', '好奇', '欢呼', '休息']
-export const scenes = [
+const landscapes = [
   '家门口',
   '森林',
   '小桥',
@@ -23,4 +23,14 @@ export const scenes = [
   '月夜',
   '卧室',
 ]
-export const props = ['无', '风筝', '纸船', '气球', '苹果', '星光', '雨伞', '嫩芽']
+const routines = ['厨房', '米饭山', '洗漱间', '牙齿小镇']
+function sceneSheet(labels, src, columns) {
+  const sheet = { src, columns, rows: labels.length / columns }
+  return labels.map((name, index) => ({ name, sheet, index }))
+}
+export const backgrounds = [
+  ...sceneSheet(landscapes, '/landscapes.webp', 3),
+  ...sceneSheet(routines, '/routines.webp', 2),
+]
+export const scenes = backgrounds.map((background) => background.name)
+export const props = ['无', '风筝', '纸船', '气球', '苹果', '星光', '雨伞', '嫩芽', '饭碗', '牙刷']

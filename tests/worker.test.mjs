@@ -149,11 +149,35 @@ test('book rotation is atomic, scoped by owner and safe to retry',async()=>{
   assert.equal((await diary()).readings.length,0);
 });
 
+test('meal and brushing books keep their scenes and props across creation modes',async()=>{
+  const {api}=setup();
+  const create=async(id,generate)=>{
+    const response=await api('/api/books/'+id,'a','PUT',{generate});
+    assert.equal(response.status,201);
+    return (await response.json()).story;
+  };
+  for(const [theme,scene,prop,keyword] of [['meal',12,8,'吃饭'],['brush',14,9,'刷牙']]){
+    for(const hero of [0,1,2,3]){
+      const id=theme+hero;
+      const story=await create(id,{mode:'compose',theme,hero,age:'middle',name:'朵朵'});
+      assert.equal(story.pages.length,6);
+      assert.ok(story.pages[0].copy.includes(keyword));
+      assert.ok(story.pages[0].copy.includes('朵朵'));
+      assert.equal(story.pages[0].scene,scene);
+      assert.equal(story.pages[0].prop,prop);
+      assert.ok(story.pages.some(p=>p.scene===scene+1));
+      assert.deepEqual((await (await api('/api/books/'+id)).json()).story,story);
+    }
+  }
+  const own=await create('routine',{mode:'custom',hero:3,title:'今天',source:'吃饭啦。\n米饭山真高！\n到洗漱间刷牙。\n牙刷小火车来了。'});
+  assert.deepEqual(own.pages.map(p=>[p.scene,p.prop]),[[12,8],[13,8],[14,9],[15,9]]);
+});
+
 test('picture books generate per age group and retain their pages after metadata edits and transfer',async()=>{
   const {api}=setup();
   const put=async(key,data,user='a')=>api('/api/books/'+key,user,'PUT',data);
   const generate={mode:'compose',theme:'friends',age:'little',hero:0,name:'小叶',message:'宝贝晚安'};
-  for(const theme of ['sleep','courage','share','feelings','friends','nature']){
+  for(const theme of ['sleep','courage','share','feelings','friends','nature','meal','brush']){
     const young=await (await put(theme,{generate:{...generate,theme}})).json();
     const older=await (await put(theme+'2',{generate:{...generate,theme,age:'older'}})).json();
     assert.equal(young.story.pages.length,7);
@@ -179,7 +203,7 @@ test('picture books generate per age group and retain their pages after metadata
   assert.deepEqual(saved.story,own.story);
   const copy=await (await put('import',{...saved,rev:null},'b')).json();
   assert.deepEqual(copy.story,own.story);
-  saved.story.pages[0].scene=12;
+  saved.story.pages[0].scene=16;
   assert.equal((await put('own',saved)).status,400);
   assert.equal((await put('bad',{generate:{...generate,hero:'1'}})).status,400);
   assert.equal((await put('bad',{generate:{...generate,hero:4}})).status,400);

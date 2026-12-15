@@ -88,10 +88,10 @@ test('AI storyboard rejects invalid or extra model fields without modifying the 
     'null',
     '{}',
     ...[
-      { scene: 12 },
+      { scene: 16 },
       { pose: 4 },
       { companion: 5 },
-      { prop: 8 },
+      { prop: 10 },
       { prop: -1 },
       { prop: 1.5 },
       { pose: '1' },

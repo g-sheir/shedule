@@ -1959,8 +1959,7 @@
   .landscape {
     position: absolute;
     inset: -1%;
-    background: url(/landscapes.webp) no-repeat;
-    background-size: 300% 400%;
+    background-repeat: no-repeat;
   }
   .figure {
     position: absolute;
@@ -2040,6 +2039,25 @@
     right: 34%;
     top: 1%;
     transform: rotate(15deg);
+  }
+  .prop8,
+  .prop9 {
+    width: 23%;
+    top: auto;
+    bottom: 6%;
+    right: 15%;
+  }
+  .mirrored :is(.prop8, .prop9) {
+    left: 15%;
+  }
+  .prop9 {
+    bottom: 25%;
+  }
+  .duo :is(.prop8, .prop9) {
+    right: 38.5%;
+  }
+  #creationPreview :is(.prop8, .prop9) {
+    right: 9%;
   }
   .shelfItem {
     min-width: 0;

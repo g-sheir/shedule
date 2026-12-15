@@ -1,5 +1,5 @@
 import {Problem,requireThat,text} from './validation.js'
-import {characters} from '../src/lib/artwork.js'
+import {characters,poses,props,scenes} from '../src/lib/artwork.js'
 // Page descriptions contain only plain text and indices into the illustrated scene set.
 // Keep indices stable so generated books and backups retain their original artwork.
 const rangeInt=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
@@ -11,8 +11,8 @@ function cleanStory(story){
     hero:story.hero,friend:story.friend,
     question:text(story.question??'',120),
     pages:story.pages.map(p=>{
-      requireThat(p && rangeInt(p.scene,11)&&rangeInt(p.pose,3)&&rangeInt(p.companion,4)
-        &&rangeInt(p.prop,7),'无效的插图信息');
+      requireThat(p && rangeInt(p.scene,scenes.length-1)&&rangeInt(p.pose,poses.length-1)&&rangeInt(p.companion,poses.length)
+        &&rangeInt(p.prop,props.length-1),'无效的插图信息');
       return {scene:p.scene,pose:p.pose,companion:p.companion,prop:p.prop,copy:text(p.copy,300,true)};
     })
   };
@@ -32,12 +32,18 @@ function splitStory(source){
   requireThat(pages.length>0&&pages.length<=24,'分页后请控制在 1 至 24 页，可减少换行或缩短正文。');
   return pages;
 }
+const settings=[
+  [/牙齿小镇|牙刷小火车/,15],[/米饭山/,13],
+  [/洗漱间|洗手间|洗手台|刷牙|牙刷/,14],[/厨房|餐桌|吃饭|饭碗|吃[早午晚]饭/,12],
+  [/卧室|睡觉|床边|被窝|枕头|晚安/,11],[/星空|月亮|月光|星星|夜空/,10],
+  [/萤火虫|夜晚|夜里|黑夜/,9],[/夕阳|黄昏|日落|晚霞/,8],[/蘑菇|魔法/,7],
+  [/屋里|房间|书架|客厅|地毯/,6],[/沙滩|大海|海边|海浪|灯塔/,5],
+  [/雨|水洼/,4],[/彩虹|花田|花园/,3],[/小桥|河|溪/,2],[/树林|森林|树下/,1],[/家门|房子|出门/,0]
+];
 function describeScene(copy,index){
-  const settings=[/卧室|睡觉|床边|被窝|枕头|晚安/,/星空|月亮|月光|星星|夜空/,/萤火虫|夜晚|夜里|黑夜/,/夕阳|黄昏|日落|晚霞/,/蘑菇|魔法/,/屋里|房间|书架|客厅|地毯/,/沙滩|大海|海边|海浪|灯塔/,/雨|水洼/,/彩虹|花田|花园/,/小桥|河|溪/,/树林|森林|树下/,/家门|房子|出门/];
-  const match=settings.findIndex(r=>r.test(copy));
-  const scene=match<0?[0,1,2,7,3,8,10,11][index%8]:11-match;
+  const scene=settings.find(([pattern])=>pattern.test(copy))?.[1]??[0,1,2,7,3,8,10,11][index%8];
   const pose=/睡|闭上眼|休息|坐下/.test(copy)?3:/哭|伤心|害怕|怎么|担心|生气|不敢/.test(copy)?1:/笑|跳|高兴|开心|成功|快乐/.test(copy)?2:0;
-  const prop=[/风筝/,/纸船/,/气球/,/苹果/,/星星/,/红伞|雨伞/,/种子|嫩芽|小苗/].findIndex(r=>r.test(copy))+1;
+  const prop=[/风筝/,/纸船/,/气球/,/苹果/,/星星/,/红伞|雨伞/,/种子|嫩芽|小苗/,/吃饭|吃[早午晚]饭|饭碗|米饭/,/刷牙|牙刷|牙膏/].findIndex(r=>r.test(copy))+1;
   return {scene,pose,prop,companion:/一起|朋友|伙伴|大家/.test(copy)?1:0,copy};
 }
 
@@ -77,6 +83,28 @@ function generateBook(spec){
       add(9,2,3,5,'口袋一闪一闪，是小星星吗？',`${name}撑开口袋。一点金光飞了进来，又飞了出去。萤火虫也想听风唱歌！`,'它在空中绕了一个圆，像在补那个小洞。');
       add(10,3,4,0,'月亮打了一个大哈欠。',`两个小伙伴并排坐下。月亮打了个哈欠，${f}也打了个哈欠。轮到谁了？`,'一个圆圆的哈欠，一路滚到了脚边。');
       add(11,3,0,0,`“呼噜噜。”晚安，${name}。`,`${name}把口袋放在枕边。“${tune}。”只听了半支歌，剩下的半支，就在梦里听了。`,'那只小口袋鼓鼓的，刚好装下一个好梦。');
+      break;
+    }
+    case 'meal': {
+      title=pick(['米饭山上的小树',`${name}的饭碗里有座山`]);
+      question='如果你的饭碗是一幅画，你会用什么菜画一座花园？';
+      add(12,0,0,8,`吃饭啦！${h}${name}洗好手。`,`“吃饭啦！”${h}${name}洗好手，坐到桌前。咦，饭碗里怎么长出了一棵小树？`,'白白的米饭堆成一座山，小树就站在山顶上。');
+      add(13,1,2,0,`${f}说：“小树是西兰花！”`,`${name}凑近瞧了瞧。“我没吃过小树。”${f}笑了：“那是西兰花呀！”`,'一朵挨着一朵，仔细数数，山那边还藏着一片森林。');
+      add(13,0,0,0,'闻一闻，小树香香的。',`${name}用勺子轻轻碰了碰树梢。小树晃了晃，飘来一股暖暖的菜香。`,'“要是只尝一小朵，会是什么味道呢？”');
+      add(12,1,0,8,'尝一小口。嚼呀嚼，甜甜的！',`${name}舀了一小朵，放进嘴里慢慢嚼。先是软软的，后来，竟然有一点甜。`,'咽下去以后，嘴里还留着一丝清香。');
+      add(12,2,3,0,`${f}说：“再找找小花！”`,`“我还找到一朵橙色的小花！”${f}往盘子里一指。${name}猜到了：“是胡萝卜！”`,'两个小伙伴把花和树摆在一起，给米饭山添了一座小花园。');
+      add(8,3,0,0,'“我吃饱啦。明天再种小树！”',`“我吃饱啦！”${name}收好碗，望向窗外。夕阳下，院子里也站着一排西兰花。`,'风一吹，那些高高的“西兰花”就沙沙地笑了。');
+      break;
+    }
+    case 'brush': {
+      title=pick(['牙刷小火车',`${name}和最后一站`]);
+      question='如果你来开牙刷小火车，怎么提醒自己别漏掉最后面的车站？';
+      add(14,0,0,9,`刷牙啦！${h}${name}拿起牙刷。`,`睡前刷牙的时间到了。${h}${name}拿起牙刷，忽然听见一声长长的“呜——”。`,'镜子上冒出一串小泡泡，排成了一条弯弯的铁轨。');
+      add(15,1,1,0,`${f}喊：“牙刷小火车，出发！”`,`镜子里开来一列红色小火车。${f}从车窗探出头：“小司机，牙齿小镇就交给你啦！”`,'每刷到一颗牙，那一站就会亮起一盏灯。');
+      add(15,0,0,9,'刷刷刷，外面、里面、上面！',`${name}开动牙刷小火车。沿着牙齿外面轻轻刷，再绕到里面，再开过嚼东西的那一面。刷到哪儿，灯就亮到哪儿。`,'上上下下的车站，连成两串弯弯的小灯笼。');
+      add(15,1,2,0,'咦，最里面还有一站！',`“等一等！”${f}指向隧道深处。${name}仔细一看，最里面还有一盏小灯没亮。`,'那里藏着一颗大牙，正安安静静地等着末班车。');
+      add(14,2,0,9,'轻轻刷一刷。叮，灯亮啦！',`镜子前，${name}请大人帮忙，把最里面的大牙也轻轻刷到了。“叮！”最后一盏灯亮了。`,'吐掉泡泡，洗好牙刷，牙刷小火车停进了杯子车库。');
+      add(11,3,0,0,'晚安，小火车。明早见！',`${name}钻进被窝，听见远处传来轻轻的汽笛声。“晚安，小火车。明天早上见！”`,'梦里，一张小小的车票从枕头底下露出一个角。');
       break;
     }
     case 'courage': {
