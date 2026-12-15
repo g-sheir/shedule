@@ -1,6 +1,6 @@
 import { drizzle } from 'drizzle-orm/d1'
-import { and, eq, desc, sql, getTableColumns } from 'drizzle-orm'
-import { profiles, entries, books, readings } from './schema.ts'
+import { and, eq, lt, or, desc, sql, getTableColumns } from 'drizzle-orm'
+import { profiles, entries, books, readings, aiUsage } from './schema.ts'
 import type { Book, Entry, Child } from '../../src/lib/model.ts'
 
 const { owner: entryOwner, createdAt: entryTime, ...entryFields } = getTableColumns(entries)
@@ -31,6 +31,25 @@ export function repository(binding: Parameters<typeof drizzle>[0], owner: string
       rev === undefined ? undefined : eq(table.rev, rev),
     )
   return {
+    async reserveAi(day: string, limit: number) {
+      const usage = await db
+        .insert(aiUsage)
+        .values({ owner, day, attempts: 1 })
+        .onConflictDoUpdate({
+          target: aiUsage.owner,
+          set: {
+            day,
+            attempts: sql`case when ${aiUsage.day} = ${day} then ${aiUsage.attempts} + 1 else 1 end`,
+          },
+          setWhere: or(
+            lt(aiUsage.day, day),
+            and(eq(aiUsage.day, day), lt(aiUsage.attempts, limit)),
+          ),
+        })
+        .returning({ attempts: aiUsage.attempts })
+        .get()
+      return !!usage
+    },
     async snapshot(summary: boolean) {
       const [profile, items, shelf, sessions] = await db.batch([
         db.select(profileFields).from(profiles).where(eq(profileOwner, owner)),

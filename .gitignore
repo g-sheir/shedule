@@ -2,7 +2,10 @@
 /.wrangler/
 /node_modules/
 .env
+.env.*
+!.env.example
 .dev.vars
+.dev.vars.*
 /.openai/
 /.diary-data/
 小芽时光-*.json

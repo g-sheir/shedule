@@ -1,28 +1,9 @@
 import { z } from 'zod'
 import { Problem, requireThat } from '../validation.js'
 
-// Keep these positions aligned with the illustration sprites and the page editor.
-const actors = ['小兔', '小熊', '小狐狸']
-const poses = ['出发', '好奇', '欢呼', '休息']
-export const artwork = {
-  scene: [
-    '家门口',
-    '森林',
-    '小桥',
-    '彩虹花田',
-    '雨天',
-    '海边',
-    '客厅',
-    '蘑菇园',
-    '夕阳',
-    '萤火虫森林',
-    '月夜',
-    '卧室',
-  ],
-  pose: poses,
-  companion: ['无', ...poses],
-  prop: ['无', '风筝', '纸船', '气球', '苹果', '星光', '雨伞', '嫩芽'],
-}
+import { names as actors, poses, scenes, props } from '../../src/lib/artwork.js'
+
+export const artwork = { scene: scenes, pose: poses, companion: ['无', ...poses], prop: props }
 const indexOf = (values) =>
   z
     .number()

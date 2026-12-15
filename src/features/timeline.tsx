@@ -1,11 +1,12 @@
 import { Fragment, useDeferredValue, useState } from 'react'
-import { BookOpen, CalendarDays, Heart, Leaf, Map, MapPin, Plus } from 'lucide-react'
+import { BookOpen, CalendarDays, Heart, Leaf, Map, MapPin, Plus, Sparkles } from 'lucide-react'
 import { useDiary } from '@/lib/diary'
 import { categories, labels, type Entry } from '@/lib/model'
 import { age, longDay, today, weekday } from '@/lib/utils'
 import { Button, Choices, Card, Input, PageTitle, Select } from '@/components/ui/controls'
 import { Picture, measure, Tag, useEntry } from './entry'
 import { Plans, TodayBooks } from './plans'
+import { GrowthSummary } from './journal-assistant'
 import { Settings } from './settings'
 
 type View = 'growth' | 'outing' | 'history'
@@ -154,7 +155,7 @@ export function Home() {
   )
 }
 export function Timeline({ page }: { page: View }) {
-  const { data } = useDiary()
+  const { data, open } = useDiary()
   const { add } = useEntry()
   const [query, setQuery] = useState(''),
     [category, setCategory] = useState('')
@@ -212,6 +213,15 @@ export function Timeline({ page }: { page: View }) {
             ]}
           />
         </div>
+        {data.ai?.text && page === 'growth' && (
+          <Button
+            className="mt-3 min-h-10"
+            variant="link"
+            onClick={() => open('AI 成长小结', <GrowthSummary />)}
+          >
+            <Sparkles aria-hidden className="size-4" /> AI 成长小结
+          </Button>
+        )}
         <Records items={matches} view={page} filtered={!!query || !!category} />
       </Card>
     </div>

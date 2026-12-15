@@ -1,43 +1,18 @@
 import { z } from 'zod'
+import { frame, artwork } from './illustration.js'
 import { cleanStory } from '../stories.js'
 import { Problem, requireThat, text } from '../validation.js'
 
-const heroes = ['小兔', '小熊', '小狐狸']
+import { names as heroes } from '../../src/lib/artwork.js'
+
 const readers = {
   little: '2–3 岁，每页约 10–20 字。用短句、拟声词和重复的节奏，让孩子能跟读。',
   middle: '4–6 岁，每页约 25–45 字。用动作和简短对话讲清人物遇到的问题和解决的过程。',
   older: '7 岁以上，每页约 45–80 字。用具体细节、伏笔和转折给孩子留出推理的空间。',
 }
 
-// Indices match the artwork in src/components/illustration.tsx.
-const artwork = {
-  scene: [
-    '家门口',
-    '森林',
-    '小桥',
-    '彩虹花田',
-    '雨天',
-    '海边',
-    '客厅',
-    '蘑菇园',
-    '夕阳',
-    '萤火虫森林',
-    '月夜',
-    '卧室',
-  ],
-  pose: ['出发', '好奇', '欢呼', '休息'],
-  companion: ['无', '出发', '好奇', '欢呼', '休息'],
-  prop: ['无', '风筝', '纸船', '气球', '苹果', '星光', '雨伞', '嫩芽'],
-}
-const index = (options) => z.int().min(0).lt(options.length)
 const prose = (limit) => z.string().trim().min(1).max(limit)
-const page = z.strictObject({
-  copy: prose(300),
-  scene: index(artwork.scene),
-  pose: index(artwork.pose),
-  companion: index(artwork.companion),
-  prop: index(artwork.prop),
-})
+const page = frame.extend({ copy: prose(300) })
 const book = z.strictObject({
   title: prose(80),
   question: prose(120),

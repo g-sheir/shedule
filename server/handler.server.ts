@@ -5,7 +5,7 @@ let preview: Local | undefined
 export async function handleApi({ request, context }: { request: Request; context: unknown }) {
   if (import.meta.env.MODE === 'worker') {
     const { env } = await import('cloudflare:workers')
-    return worker.fetch(request, { DB: env.DB, BUCKET: env.BUCKET })
+    return worker.fetch(request, { DB: env.DB, BUCKET: env.BUCKET, ...aiConfig(env) })
   }
   const url = new URL(request.url)
   const origin = request.headers.get('origin')
@@ -17,5 +17,13 @@ export async function handleApi({ request, context }: { request: Request; contex
     local = preview ??= localStorageBindings('.diary-data')
   }
   if (!local) return new Response(null, { status: 503 })
-  return worker.fetch(request, local)
+  return worker.fetch(request, { ...local, ...aiConfig(process.env) })
+}
+
+function aiConfig(env: Record<string, unknown>) {
+  return {
+    DEEPSEEK_API_KEY: env.DEEPSEEK_API_KEY,
+    DEEPSEEK_MODEL: env.DEEPSEEK_MODEL,
+    AI_DAILY_LIMIT: env.AI_DAILY_LIMIT,
+  }
 }

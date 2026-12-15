@@ -54,9 +54,14 @@ export function Settings() {
       </Button>
       <aside>
         {data.local
-          ? '记录和照片只保存在本机，与线上账号数据隔离。'
+          ? '手记和照片保存在本机，与线上账号数据隔离。'
           : '记录和照片保存在私人云端，登录同一账号即可跨设备查看。'}
         照片会压缩，请自行保留原图。旧版迁移仅在确认后开始。
+        {data.ai?.text && (
+          <p className="mt-2">
+            DeepSeek 已启用。只有主动使用 AI 时，才会将相应的文字或所选照片发送给 DeepSeek。
+          </p>
+        )}
       </aside>
       <Button className="setting" onClick={() => run(async () => preview(await readLegacy()))}>
         <Upload />

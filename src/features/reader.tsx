@@ -6,6 +6,7 @@ import { Actions, Form } from '@/components/forms'
 import { TextArea, Select, Button } from '@/components/ui/controls'
 import { Art, names, poses, scenes, props } from '@/components/illustration'
 import { useDiary } from '@/lib/diary'
+import { Narration } from './narration'
 import { Schedule } from './schedule'
 
 function SceneConfirmation({ book, session, at }: ReaderProps) {
@@ -62,7 +63,9 @@ export default function Reader({ book, session, at }: ReaderProps) {
         e.metaKey ||
         e.altKey ||
         (e.target instanceof Element &&
-          e.target.closest('[role="combobox"],[role="listbox"],textarea,input'))
+          e.target.closest(
+            '[role="combobox"],[role="listbox"],[role="alertdialog"],textarea,input',
+          ))
       )
         return
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -97,7 +100,8 @@ export default function Reader({ book, session, at }: ReaderProps) {
         <div className="storyWords">
           <div className="storyIndex flex-wrap gap-x-2">
             <span className="mr-auto">第 {index + 1} 页</span>
-            {ai?.image && (
+            {ai?.speech && <Narration book={book} index={index} />}
+            {ai?.storyboard && (
               <Button
                 data-story="illustrate"
                 className="text-brand"
