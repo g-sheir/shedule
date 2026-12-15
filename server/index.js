@@ -1,6 +1,7 @@
 import { Problem, requireThat, text } from './validation.js'
 import { generateBook, cleanStory } from './stories.js'
 import { capabilities, completion, speech } from './ai/deepseek.js'
+import { drawing } from './ai/drawing.js'
 import { generateAiBook } from './ai/story.js'
 import { illustratePage } from './ai/illustration.js'
 import { suggest, describePhoto } from './ai/journal.js'
@@ -313,7 +314,7 @@ async function api(request, env, url) {
     if (match) return photo(env, owner, match[1], path)
     throw new Problem(404, '请求地址不存在')
   }
-  const aiPost = method === 'POST' && (path === '/api/ai/suggest' || path === '/api/ai/speech')
+  const aiPost = method === 'POST' && ['/api/ai/suggest', '/api/ai/speech', '/api/ai/drawing'].includes(path)
   requireThat(aiPost || ['PUT', 'DELETE'].includes(method), '请求方法无效', 405)
   const origin = request.headers.get('Origin')
   requireThat(
@@ -365,6 +366,7 @@ async function api(request, env, url) {
       (data.rev == null || (typeof data.rev === 'string' && keyPattern.test(data.rev))),
   )
   if (aiPost) {
+    if (path === '/api/ai/drawing') return json(await drawing(data, completion(env)))
     if (path === '/api/ai/suggest') {
       if (data.kind === 'photo') {
         decodePhoto(data.image)

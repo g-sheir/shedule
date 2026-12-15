@@ -4,7 +4,7 @@ import { DiaryApp } from '@/components/diary-app'
 export const Route = createFileRoute('/')({
   validateSearch: z.object({
     page: z
-      .enum(['home', 'growth', 'plan', 'library', 'outing', 'history'])
+      .enum(['home', 'growth', 'plan', 'library', 'drawing', 'outing', 'history'])
       .optional()
       .catch(undefined),
   }),

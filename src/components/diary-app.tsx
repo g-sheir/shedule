@@ -1,5 +1,13 @@
 import { lazy, Suspense } from 'react'
-import { BookOpen, CalendarCheck, ChevronDown, House, LibraryBig, MapPin } from 'lucide-react'
+import {
+  BookOpen,
+  CalendarCheck,
+  ChevronDown,
+  House,
+  LibraryBig,
+  MapPin,
+  Palette,
+} from 'lucide-react'
 import { DiaryProvider, useDiary } from '@/lib/diary'
 import { labels, type Page } from '@/lib/model'
 import { Button } from './ui/controls'
@@ -7,11 +15,13 @@ import { Timeline, Home } from '@/features/timeline'
 import { Plans } from '@/features/plans'
 import { Settings } from '@/features/settings'
 const Library = lazy(() => import('@/features/library'))
+const Drawing = lazy(() => import('@/features/drawing/studio'))
 const navigation = [
   ['home', '家庭首页', '首页', House],
   ['growth', labels.growth, '成长', BookOpen],
   ['plan', labels.plan, '计划', CalendarCheck],
   ['library', '绘本馆', '绘本', LibraryBig],
+  ['drawing', '学画画', '画画', Palette],
   ['outing', labels.outing, '周末', MapPin],
 ] as const
 function Header() {
@@ -61,13 +71,15 @@ export function DiaryApp({ page }: { page: Page }) {
     <DiaryProvider page={page} footer={<SettingsLink />}>
       <Header />
       <main className="wrap">
-        <Suspense fallback={<p className="empty">正在打开绘本馆…</p>}>
+        <Suspense fallback={<p className="empty">正在打开…</p>}>
           {page === 'home' ? (
             <Home />
           ) : page === 'plan' ? (
             <Plans />
           ) : page === 'library' ? (
             <Library />
+          ) : page === 'drawing' ? (
+            <Drawing />
           ) : (
             <Timeline key={page} page={page} />
           )}
