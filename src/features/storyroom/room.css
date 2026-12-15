@@ -400,3 +400,54 @@
 .story-stage canvas {
   filter: drop-shadow(0 12px 8px #16081875);
 }
+.story-paper .lights-out {
+  filter: brightness(0.54) saturate(0.72);
+}
+.paper-spark {
+  filter: drop-shadow(0 0 5px #ffaa12);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-paper img {
+    transition: filter 0.6s ease;
+  }
+  .paper-ring {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: ripple 1.8s ease-out infinite;
+  }
+  .paper-spark {
+    animation: glimmer 1.6s ease-in-out infinite;
+  }
+  .paper-leap {
+    animation: sky-leap 1.3s ease-in-out;
+  }
+  @keyframes ripple {
+    from {
+      scale: 0.1;
+    }
+    to {
+      scale: 1.55;
+      opacity: 0;
+    }
+  }
+  @keyframes glimmer {
+    0%,
+    100% {
+      opacity: 0.22;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @keyframes sky-leap {
+    from {
+      translate: -97px 44px;
+    }
+    60% {
+      translate: -32px -23px;
+    }
+    to {
+      translate: 0;
+    }
+  }
+}

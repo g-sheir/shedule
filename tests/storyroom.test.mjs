@@ -50,10 +50,15 @@ test(
     await page.getByText('小兔蹦起来，星星也亮了！').waitFor()
     await button('下一页').click()
     await page.getByText('萤火虫的小路').waitFor()
+    await shot('trail')
+    await page.locator('.story-hint').click()
+    await page.getByText('看，萤火虫在给我们带路！').waitFor()
     await page.keyboard.press('ArrowRight')
     await page.getByText('倒过来的天空').waitFor()
     await page.setViewportSize({ width: 390, height: 844 })
     await shot('lake')
+    await page.locator('.story-hint').tap()
+    await page.getByText('叮咚，原来水里的是倒影！').waitFor()
     await page.keyboard.press('Escape')
     await page.locator('.star-room').waitFor({ state: 'hidden' })
     await page.reload()
@@ -64,6 +69,8 @@ test(
     await button('下一页').tap()
     await page.getByText('云朵做的台阶').waitFor()
     await shot('cloud')
+    await page.locator('.story-hint').tap()
+    await page.getByText('一、二、三，够到天空啦！').waitFor()
     for (const [width, height] of [
       [320, 568],
       [568, 320],
@@ -86,6 +93,11 @@ test(
     await button('下一页').click()
     await page.getByText('窗前的晚安').waitFor()
     await shot('cabin')
+    await page.locator('.story-hint').click()
+    await page.getByText('晚安，小兔 · 再点亮灯').waitFor()
+    await shot('night')
+    await page.locator('.story-hint').click()
+    await page.getByText('关掉小灯，说声晚安', { exact: true }).waitFor()
     if (await button('切换平面模式').isVisible()) await button('切换平面模式').click()
     await page.locator('.story-paper').waitFor()
     await shot('flat')
@@ -152,4 +164,30 @@ test('no WebGL, phrase playback, cancellation, unavailable voice and touch navig
   await button('上一页').click()
   await page.getByText('草丛里的光').waitFor()
   assert.deepEqual(errors, [])
+})
+
+test('each chapter has a distinct illustration in the reduced-motion reader', async (t) => {
+  const { page, origin } = await isolatedPage(t, {
+    reducedMotion: 'reduce',
+    viewport: { width: 390, height: 844 },
+  })
+  await page.goto(origin + '/?page=library')
+  await page.locator('.star-entry').click()
+  const toggle = page.getByRole('button', { name: '切换平面模式' })
+  await page.getByRole('button', { name: '打开绘本' }).waitFor()
+  if (await toggle.isEnabled({ timeout: 900 }).catch(() => false)) await toggle.click()
+  await page.getByRole('button', { name: '打开绘本' }).click()
+  const images = new Set()
+  for (const scene of ['meadow', 'trail', 'pond', 'sky', 'bedtime']) {
+    const figure = page.locator('[data-scene="' + scene + '"] .story-paper')
+    const img = figure.locator('img')
+    await img.waitFor()
+    await img.evaluate((image) => image.decode())
+    images.add(await img.getAttribute('src'))
+    assert.ok((await img.getAttribute('alt')).length > 4)
+    await figure.click()
+    if (scene === 'bedtime') await figure.locator('img.lights-out').waitFor()
+    else await page.keyboard.press('ArrowRight')
+  }
+  assert.equal(images.size, 5)
 })

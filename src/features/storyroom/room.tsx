@@ -151,6 +151,7 @@ export default function Room() {
     interact: () => (shelf ? go(start) : setReaction((n) => n + 1)),
   }
   const paper = flat || failed
+  const night = !shelf && chapters[page].scene === 'bedtime'
   const handleKeys = useEffectEvent((event: KeyboardEvent) => {
     if (shelf || event.altKey || event.metaKey || event.ctrlKey) return
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
@@ -201,6 +202,9 @@ export default function Room() {
       </div>
       <div
         className="story-stage"
+        role="group"
+        aria-label={shelf ? title : chapters[page].description}
+        data-scene={shelf ? 'shelf' : chapters[page].scene}
         onPointerDown={(e) => {
           swiped.current = false
           pointer.current = { x: e.clientX, y: e.clientY }
@@ -265,7 +269,11 @@ export default function Room() {
         <>
           <Button className="story-hint" onClick={scene.interact} aria-live="polite">
             {reaction ? <Sparkles /> : <Hand />}
-            {reaction ? chapters[page].reply : chapters[page].hint}
+            {night && reaction % 2 === 1
+              ? '晚安，小兔 · 再点亮灯'
+              : reaction && !night
+                ? chapters[page].reply
+                : chapters[page].hint}
           </Button>
           <ReadCard key={page} index={page} go={go} />
         </>

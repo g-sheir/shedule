@@ -11,9 +11,9 @@ import {
   BackSide,
   PlaneGeometry,
 } from 'three'
-import { Cast, Block, DisplayShelf } from './models'
-import { landscape } from './landscape'
-import { chapters, type SceneProps } from './story'
+import { Cast } from './cast'
+import { Block, DisplayShelf } from './models'
+import { chapters, illustration, leapArt, type SceneProps } from './story'
 
 import { advance, createTurn, curl, ease } from './turn'
 
@@ -63,23 +63,32 @@ function coverArt(image: HTMLImageElement) {
 // A continuous print across the binding. Each half is also used as the
 // appropriate face of the moving sheet, so landing doesn't swap its colors.
 function pagePrint(index: number) {
-  const { land, sky } = chapters[index]
+  const { paper, scene } = chapters[index]
   return painted(512, 640, (pen) => {
     pen.fillStyle = '#ffedc9'
     pen.fillRect(0, 0, 512, 640)
     const wash = pen.createLinearGradient(0, 0, 0, 640)
-    wash.addColorStop(0, land[1])
-    wash.addColorStop(0.4, land[2])
-    wash.addColorStop(1, sky[0])
+    wash.addColorStop(0, paper[0])
+    wash.addColorStop(0.4, paper[1])
+    wash.addColorStop(1, paper[2])
     pen.fillStyle = wash
     pen.fillRect(0, 12, 500, 616)
     pen.strokeStyle = '#ffd4979c'
     pen.lineWidth = 1.8
     pen.strokeRect(-6, 24, 494, 592)
     for (let i = 0; i < 60; i++) {
-      const x = 18 + ((i * 137) % 452),
+      const x = 18 + ((i * 137 + index * 63) % 452),
         y = 38 + ((i * i * 17) % 557)
       pen.fillStyle = i % 4 ? '#ffebaa68' : '#ffe49d'
+      if (scene === 'pond') {
+        pen.fillRect(x, y, 9 + (i % 6) * 7, 2)
+        continue
+      }
+      if (scene === 'bedtime') {
+        pen.fillStyle = '#fff2bf14'
+        pen.fillRect(x, y, 35, 1)
+        continue
+      }
       pen.beginPath()
       pen.arc(x, y, 1 + (i % 3), 0, Math.PI * 2)
       pen.fill()
@@ -97,7 +106,7 @@ function pagePrint(index: number) {
   })
 }
 
-const backdrops = chapters.map((_, i) => landscape(i))
+const backdrops = chapters.map((_, i) => illustration(i))
 const pageWidth = 3.55,
   depth = 4.36
 
@@ -115,9 +124,14 @@ function Stage({ onFail, ...scene }: SceneProps & { onFail: () => void }) {
   const front = useRef<MeshStandardMaterial>(null!),
     back = useRef<MeshStandardMaterial>(null!)
   const leaf = useRef<Group>(null!)
-  // Load all five local SVGs together, before turning is possible. A page
+  // Preload the painted spreads in the lazy theatre bundle. A page
   // change must never suspend the canvas or unmount the outgoing scene.
-  const [cover, ...skies] = useLoader(TextureLoader, ['/bunny-star.png', ...backdrops])
+  const [cover, leap, ...skies] = useLoader(TextureLoader, [
+    '/bunny-star.png',
+    leapArt,
+    ...backdrops,
+  ])
+  leap.colorSpace = SRGBColorSpace
   const artwork = useMemo(() => coverArt(cover.image as HTMLImageElement), [cover])
   const wood = useMemo(woodGrain, [])
   const prints = useMemo(() => chapters.map((_, i) => pagePrint(i)), [])
@@ -138,6 +152,7 @@ function Stage({ onFail, ...scene }: SceneProps & { onFail: () => void }) {
   }, [gl, onFail])
 
   const turn = useRef(createTurn(page))
+  const light = useRef(1)
   const [cast, setCast] = useState(page ?? 0)
   useFrame(({ invalidate }, delta) => {
     const state = turn.current
@@ -183,6 +198,15 @@ function Stage({ onFail, ...scene }: SceneProps & { onFail: () => void }) {
     panelInk.current.opacity = ease(scenery, 0.04, 0.38)
     skies[shown].colorSpace = SRGBColorSpace
     panelInk.current.map = skies[shown]
+    const night = chapters[shown].scene === 'bedtime' && scene.reaction % 2 === 1
+    const target = night ? 0.29 : 1
+    light.current =
+      reduced || !popup ? target : target + (light.current - target) * Math.exp(-5 * delta)
+    panelInk.current.color.setRGB(
+      light.current,
+      light.current,
+      night ? light.current + 0.19 : light.current,
+    )
     rise.current = ease(popup, 0.445, 1)
   }, -1)
   return (
@@ -193,14 +217,35 @@ function Stage({ onFail, ...scene }: SceneProps & { onFail: () => void }) {
       <group ref={shelf} rotation-x={0.08}>
         <DisplayShelf wood={wood} />
       </group>
-      <group ref={book}>
+      <group
+        ref={book}
+        onClick={
+          page === null
+            ? undefined
+            : (event) => {
+                event.stopPropagation()
+                if (event.delta < 8 && cast === page) interact()
+              }
+        }
+      >
         <Block at={[1.82, -0.175, 0]} size={[3.68, 0.12, 4.55]} color="#224177" />
         <Block at={[1.79, 0.028, 0]} size={[3.55, 0.29, 4.38]} color="#ffe2a9" />
         <mesh position={[pageWidth / 2, 0.18, 0]} rotation-x={-Math.PI / 2}>
           <planeGeometry args={[pageWidth, depth]} />
           <meshBasicMaterial ref={right} map={prints[0]} />
         </mesh>
-        <group ref={lid} position-y={0.184} onClick={page === null ? interact : undefined}>
+        <group
+          ref={lid}
+          position-y={0.184}
+          onClick={
+            page === null
+              ? (event) => {
+                  event.stopPropagation()
+                  interact()
+                }
+              : undefined
+          }
+        >
           <group position-y={-0.184}>
             <Block at={[-1.82, -0.175, 0]} size={[3.68, 0.12, 4.55]} color="#203962" />
             <Block at={[-1.79, 0.028, 0]} size={[3.55, 0.29, 4.38]} color="#ffe2a9" />
@@ -223,8 +268,8 @@ function Stage({ onFail, ...scene }: SceneProps & { onFail: () => void }) {
           </mesh>
         </group>
         <group ref={panel} position={[0, 0.201, -2.035]}>
-          <mesh position-y={1.58}>
-            <planeGeometry args={[6.86, 3.16]} />
+          <mesh position-y={1.62}>
+            <planeGeometry args={[6.96, 3.24]} />
             <meshBasicMaterial
               ref={panelInk}
               map={skies[0]}
@@ -235,7 +280,7 @@ function Stage({ onFail, ...scene }: SceneProps & { onFail: () => void }) {
           </mesh>
         </group>
         <group position-y={0.193}>
-          <Cast {...scene} page={cast} rise={rise} />
+          <Cast {...scene} key={cast} page={cast} rise={rise} leap={leap} />
         </group>
       </group>
     </>
