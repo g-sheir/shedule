@@ -64,6 +64,21 @@ npm run dev
 
 **旧账号和原有家庭资料在正式版。** 正式版继续使用项目下的 `.diary-data/diary.sqlite` 和 `.diary-data/photos/`。开发版改用 `.diary-dev/` 并使用独立登录 Cookie，首次打开需单独创建测试账号。两个环境都按账号隔离家庭资料，共用项目的 `.env` 配置，主动调用 AI 时会使用同一服务额度。
 
+## 分支与发布
+
+| 分支 | 用途 |
+| --- | --- |
+| `main` | 通过验证的稳定版本，Mac 正式版从这里发布 |
+| `develop` | 集成功能，在 5173 端口验收 |
+| `codex/<功能名>` | 从 `develop` 创建，针对单项功能开发和测试 |
+
+1. 开始功能时运行 `git switch develop`、`git pull --ff-only`，再运行例如 `git switch -c codex/reading-notes`。开发使用 `npm run dev`。随代码一起更新 [CHANGELOG.md](CHANGELOG.md)。
+2. 验证后将功能合入 `develop`。准备稳定版本时在集成分支更新 `package.json`、`package-lock.json` 和更新日志。依次运行 `npm run typecheck`、`npm test` 和 `npm run test:mobile`。
+3. 切到 `main`，与远端同步后运行 `git merge --ff-only develop`。若分支已分叉，先将最新的 `main` 合入 `develop` 并重新验证。使用带说明的 Git 标签标记发布提交，例如 `v1.0.0`。同步远端时只推送指定的分支和新标签。
+4. 在 Mac 上切到要部署的本地 `main`，运行 `npm run service:check` 试构建。确认后运行 `npm run service:update`，再用 `npm run service:status` 核对版本。完成后可以切回 `develop`。推送 GitHub 不会自动切换 Mac 的运行版本。
+
+安装、试构建和更新后台服务要求当前分支为 `main`，并且没有已暂存、未暂存或未跟踪的改动。命令只读取本地提交，使用 `git archive` 在临时目录解包，执行 `npm ci` 并构建。首次安装可能需要访问 npm 镜像。项目的 `.env` 仅供已安装服务启动时读取。手动前台运行 `npm start` 同样要求干净的 `main`，开发和测试仍可从功能分支运行。
+
 ## Mac mini 后台服务
 
 使用当前 macOS 登录用户，在项目根目录执行 `npm run service:install`。安装前请先关掉占用 3000 端口的旧开发服务器。安装完成后可以关闭终端。运行中的正式版已有自己的构建文件和运行依赖，修改代码、执行测试和运行 `npm run build` 不会发布新版本。
@@ -71,6 +86,7 @@ npm run dev
 | 命令 | 用途 |
 | --- | --- |
 | `npm run service:install` | 首次构建、检查并注册当前用户的 LaunchAgent |
+| `npm run service:check` | 使用临时数据库试构建并检查登录接口，保持现有服务运行 |
 | `npm run service:status` | 查看运行状态、进程号、版本目录和数据库可读性 |
 | `npm run service:logs` | 查看最近 50 行运行日志与错误日志 |
 | `npm run service:update` | 构建并检查新版本，通过后切换并启动 |

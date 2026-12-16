@@ -1,14 +1,16 @@
 {
   "name": "bud-diary",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "vite build",
     "test": "node --test tests/*.test.mjs",
     "pretest": "npm run build",
-    "prestart": "npm run build",
+    "prestart": "node scripts/check-main.mjs && npm run build",
     "start": "node --env-file-if-exists=.env server/local.mjs",
     "service:install": "node scripts/service.mjs install",
+    "service:check": "node scripts/service.mjs check",
     "service:start": "node scripts/service.mjs start",
     "service:stop": "node scripts/service.mjs stop",
     "service:restart": "node scripts/service.mjs restart",

@@ -16,6 +16,7 @@ import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
+import { describeRelease, releaseRef, withArchive } from './release-source.mjs'
 
 const project = fileURLToPath(new URL('../', import.meta.url))
 const data = join(project, '.diary-data')
@@ -122,25 +123,25 @@ async function start() {
   console.log('小芽时光已运行', origin, 'PID', job()?.pid)
 }
 
-function stage(directory) {
+function stage(source, directory) {
   const copy = (file) =>
-    cpSync(join(project, file), join(directory, file), {
+    cpSync(join(source, file), join(directory, file), {
       recursive: true,
       mode: constants.COPYFILE_FICLONE,
     })
   for (const path of ['package.json', 'dist', 'server/local.mjs', 'server/storage.mjs', 'drizzle'])
     copy(path)
   // Copy installed runtime dependencies from the lockfile, excluding Vite and its caches.
-  const { packages } = JSON.parse(readFileSync(join(project, 'package-lock.json'), 'utf8'))
+  const { packages } = JSON.parse(readFileSync(join(source, 'package-lock.json'), 'utf8'))
   for (const [path, meta] of Object.entries(packages)) {
     if (!path || meta.dev || path.includes('/node_modules/')) continue
     if (!path.startsWith('node_modules/') || path.includes('..') || meta.link)
       throw Error('无法独立安装依赖 ' + path)
-    if (meta.optional && !existsSync(join(project, path))) continue
+    if (meta.optional && !existsSync(join(source, path))) continue
     copy(path)
   }
   // Validate the isolated release and migrations against a throwaway SQLite database.
-  execFileSync(process.execPath, [join(project, 'scripts/check-release.mjs'), directory], {
+  execFileSync(process.execPath, [join(source, 'scripts/check-release.mjs'), directory], {
     cwd: directory,
     env: { NODE_ENV: 'production' },
     timeout: 30000,
@@ -148,16 +149,25 @@ function stage(directory) {
   })
 }
 
-async function deploy(previous) {
-  if (!previous && job()) throw Error('同名服务已加载，未覆盖。')
-  if (!job() && !(await freePort())) throw Error('请先释放本机 3000 端口。')
-  execFileSync('npm', ['run', 'build'], { cwd: project, stdio: 'inherit' })
+async function deploy(previous, dryRun = false) {
+  const ref = releaseRef(project)
+  console.log('正式版来源 main', describeRelease(ref))
+  if (!dryRun && !previous && job()) throw Error('同名服务已加载，未覆盖。')
+  if (!dryRun && !job() && !(await freePort())) throw Error('请先释放本机 3000 端口。')
   for (const dir of [dirname(plist), releases, logs])
     mkdirSync(dir, { recursive: true, mode: 0o700 })
   const next = mkdtempSync(join(releases, 'build-'))
   let switched = false
   try {
-    stage(next)
+    withArchive(project, ref.commit, (source) => {
+      const npm = (...args) => execFileSync('npm', args, { cwd: source, stdio: 'inherit' })
+      npm('ci', '--include=dev', '--prefer-offline', '--no-audit', '--no-fund')
+      npm('run', 'build')
+      stage(source, next)
+    })
+    writeFileSync(join(next, 'release.json'), JSON.stringify(ref))
+    if (dryRun) return
+    if (releaseRef(project).commit !== ref.commit) throw Error('构建期间 main 已更新，请重新发布。')
     const contents = agent(next)
     if (previous) await stop()
     try {
@@ -186,6 +196,7 @@ async function run(action) {
   if (process.platform !== 'darwin' || !process.getuid())
     throw Error('请以当前 macOS 登录用户运行。')
   const installed = readInstalled()
+  if (action === 'check') return deploy(installed, true)
   if (action === 'install') {
     if (installed) throw Error('已经安装，发布新版本请运行 npm run service:update。')
     return deploy(null)
@@ -211,7 +222,11 @@ async function run(action) {
       const state = job()
       if (!state) return console.log('已安装，当前已停止')
       if (!state.pid || !(await healthy())) throw Error('服务未就绪，请检查 npm run service:logs。')
-      console.log('运行正常，数据库可读', origin, 'PID', state.pid, basename(installed.current))
+      const metadata = join(installed.current, 'release.json')
+      const version = existsSync(metadata)
+        ? describeRelease(JSON.parse(readFileSync(metadata, 'utf8')))
+        : basename(installed.current)
+      console.log('运行正常，数据库可读', origin, 'PID', state.pid, version)
       return
     }
     case 'update':
