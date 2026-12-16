@@ -1,3 +1,4 @@
+import { gatewayCookies } from './session.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -31,7 +32,8 @@ async function setup(t) {
     local.close()
     await rm(dir, { recursive: true, force: true })
   })
-  const call = (
+  const cookie = gatewayCookies(env)
+  const call = async (
     path,
     data,
     user = 'a',
@@ -45,6 +47,7 @@ async function setup(t) {
           'X-Bud-Request': '1',
           Origin: 'https://example.org',
           'oai-authenticated-user-id': user,
+          cookie: await cookie(user),
         },
         body: JSON.stringify(data),
       }),

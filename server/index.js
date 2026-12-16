@@ -5,8 +5,9 @@ import { drawing } from './ai/drawing.js'
 import { generateAiBook } from './ai/story.js'
 import { illustratePage } from './ai/illustration.js'
 import { suggest, describePhoto } from './ai/journal.js'
+import { authResponse, currentSession } from './auth.ts'
 import { repository } from './db/diary.ts'
-// Authenticated Worker. The hosting gateway verifies identity before forwarding.
+// Both local accounts and gateway identities require an active application session.
 const NO_CACHE = {
   'Cache-Control': 'private, no-store, max-age=0',
   'X-Content-Type-Options': 'nosniff',
@@ -290,32 +291,7 @@ async function mutate(env, owner, id, data, remove) {
   )
   return json(saved, old ? 200 : 201)
 }
-async function api(request, env, url) {
-  const owner = env.local ? 'local-development' : request.headers.get('oai-authenticated-user-id')
-  requireThat(owner, '登录已过期，请重新登录。', 401)
-  env = { ...env, store: repository(env.DB, owner), signal: request.signal }
-  const path = url.pathname,
-    method = request.method
-  if (method === 'GET') {
-    if (path === '/api/diary') return json(await env.store.snapshot(false))
-    if (path === '/api/overview')
-      return json({
-        ...(await env.store.snapshot(true)),
-        local: !!env.local,
-        ai: capabilities(env),
-      })
-    const bookId = path.match(/^\/api\/books\/([A-Za-z0-9-]{1,64})$/)?.[1]
-    if (bookId) {
-      const book = await env.store.getBook(bookId)
-      requireThat(book, '绘本不存在', 404)
-      return json(book)
-    }
-    const match = path.match(/^\/api\/photos\/([\w-]{1,64})\/([a-f0-9-]{36})$/)
-    if (match) return photo(env, owner, match[1], path)
-    throw new Problem(404, '请求地址不存在')
-  }
-  const aiPost = method === 'POST' && ['/api/ai/suggest', '/api/ai/speech', '/api/ai/drawing'].includes(path)
-  requireThat(aiPost || ['PUT', 'DELETE'].includes(method), '请求方法无效', 405)
+async function readBody(request, url, maxSize) {
   const origin = request.headers.get('Origin')
   requireThat(
     (!origin || origin === url.origin) && request.headers.get('X-Bud-Request') === '1',
@@ -328,8 +304,8 @@ async function api(request, env, url) {
     415,
   )
   requireThat(
-    Number(request.headers.get('content-length')) <= MAX_SIZE,
-    '照片总大小超出限制，请减少张数',
+    Number(request.headers.get('content-length')) <= maxSize,
+    '提交的内容太大了。',
     413,
   )
   const reader = request.body?.getReader()
@@ -342,9 +318,9 @@ async function api(request, env, url) {
         const { value, done } = await reader.read()
         if (done) break
         size += value.byteLength
-        if (size > MAX_SIZE) {
+        if (size > maxSize) {
           await reader.cancel()
-          throw new Problem(413, '照片总大小超出限制')
+          throw new Problem(413, '提交的内容太大了。')
         }
         raw += decoder.decode(value, { stream: true })
       }
@@ -365,6 +341,40 @@ async function api(request, env, url) {
       !Array.isArray(data) &&
       (data.rev == null || (typeof data.rev === 'string' && keyPattern.test(data.rev))),
   )
+  return data
+}
+async function api(request, env, url) {
+  const path = url.pathname,
+    method = request.method
+  if (path.startsWith('/api/auth/')) {
+    requireThat(method === 'GET' || method === 'POST', '请求方法无效', 405)
+    const data = method === 'POST' ? await readBody(request, url, 4096) : undefined
+    return authResponse(request, env, path.slice('/api/auth/'.length), data)
+  }
+  const owner = (await currentSession(request, env))?.owner
+  requireThat(owner, '登录已过期，请重新登录。', 401)
+  env = { ...env, store: repository(env.DB, owner), signal: request.signal }
+  if (method === 'GET') {
+    if (path === '/api/diary') return json(await env.store.snapshot(false))
+    if (path === '/api/overview')
+      return json({
+        ...(await env.store.snapshot(true)),
+        local: !!env.local,
+        ai: capabilities(env),
+      })
+    const bookId = path.match(/^\/api\/books\/([A-Za-z0-9-]{1,64})$/)?.[1]
+    if (bookId) {
+      const book = await env.store.getBook(bookId)
+      requireThat(book, '绘本不存在', 404)
+      return json(book)
+    }
+    const match = path.match(/^\/api\/photos\/([\w-]{1,64})\/([a-f0-9-]{36})$/)
+    if (match) return photo(env, owner, match[1], path)
+    throw new Problem(404, '请求地址不存在')
+  }
+  const aiPost = method === 'POST' && ['/api/ai/suggest', '/api/ai/speech', '/api/ai/drawing'].includes(path)
+  requireThat(aiPost || ['PUT', 'DELETE'].includes(method), '请求方法无效', 405)
+  const data = await readBody(request, url, MAX_SIZE)
   if (aiPost) {
     if (path === '/api/ai/drawing') return json(await drawing(data, completion(env)))
     if (path === '/api/ai/suggest') {

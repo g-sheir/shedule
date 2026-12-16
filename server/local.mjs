@@ -27,6 +27,16 @@ export function developmentServer(directory) {
   const local = localStorageBindings(directory)
   const serve = getRequestListener(async (request) => {
     const url = new URL(request.url)
+    if (request.method === 'GET' && url.pathname === '/healthz') {
+      const headers = { 'Cache-Control': 'no-store' }
+      try {
+        const row = local.DB.prepare('SELECT 1 AS ok FROM schema_migrations LIMIT 1').bind().first()
+        if (row?.ok) return Response.json({ status: 'ok' }, { headers })
+      } catch {
+        // The health response must not contain database or filesystem details.
+      }
+      return Response.json({ status: 'unavailable' }, { status: 503, headers })
+    }
     const type = types[extname(url.pathname)]
     if (type && /^\/(assets\/)?[a-zA-Z0-9._-]+$/.test(url.pathname)) {
       try {
@@ -63,8 +73,14 @@ export function developmentServer(directory) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const port = Number(process.env.PORT || 3000)
-  const server = developmentServer(resolve('.diary-data'))
-  server.listen(port, '127.0.0.1', () =>
-    console.log('小芽时光本地开发环境 http://127.0.0.1:' + server.address().port),
-  )
+  const server = developmentServer(resolve(process.env.BUD_DATA_DIR || '.diary-data'))
+  server.listen(port, '127.0.0.1', () => {
+    console.log(new Date().toISOString(), '小芽时光 http://127.0.0.1:' + server.address().port)
+  })
+  const shutdown = () => {
+    console.log(new Date().toISOString(), '小芽时光正在停止')
+    server.close()
+  }
+  process.once('SIGTERM', shutdown)
+  process.once('SIGINT', shutdown)
 }

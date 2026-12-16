@@ -1,7 +1,9 @@
 import { DatePicker } from '@/components/ui/date-picker'
 import { useRef } from 'react'
 import { useForm } from '@tanstack/react-form'
-import { Download, Upload } from 'lucide-react'
+import { changeSession } from './auth/actions'
+import { useAccount } from './auth/session'
+import { Download, Upload, LogOut } from 'lucide-react'
 import { toast } from 'sonner'
 import { useDiary } from '@/lib/diary'
 import { today } from '@/lib/utils'
@@ -12,6 +14,7 @@ import { Form, Actions } from '@/components/forms'
 
 export function Settings() {
   const { data, run, save, open, error } = useDiary()
+  const account = useAccount()
   const input = useRef<HTMLInputElement>(null)
   const form = useForm({
     defaultValues: data.child,
@@ -102,6 +105,9 @@ export function Settings() {
       >
         <Download />
         下载记录与照片备份
+      </Button>
+      <Button className="setting" onClick={() => run(() => changeSession('logout'))}>
+        <LogOut />退出登录<span className="ml-auto truncate text-sm">{account}</span>
       </Button>
     </Form>
   )

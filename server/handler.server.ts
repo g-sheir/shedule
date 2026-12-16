@@ -14,7 +14,7 @@ export async function handleApi({ request, context }: { request: Request; contex
   let local = (context as { local?: Local })?.local
   if (import.meta.env.DEV) {
     const { localStorageBindings } = await import('./storage.mjs')
-    local = preview ??= localStorageBindings('.diary-data')
+    local = preview ??= localStorageBindings('.diary-dev')
   }
   if (!local) return new Response(null, { status: 503 })
   return worker.fetch(request, { ...local, ...aiConfig(process.env) })

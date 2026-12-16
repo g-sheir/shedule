@@ -1,3 +1,4 @@
+import {gatewayCookies} from './session.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
@@ -28,8 +29,9 @@ function setup(){
    delete:async keys=>keys.forEach(k=>objects.delete(k))
   }
  };
- const api=(path,user='a',method='GET',data,origin='https://example.org')=>{
-  const headers={'Content-Type':'application/json','X-Bud-Request':'1',Origin:origin};
+ const cookie=gatewayCookies(env);
+ const api=async(path,user='a',method='GET',data,origin='https://example.org')=>{
+  const headers={cookie:await cookie(user),'Content-Type':'application/json','X-Bud-Request':'1',Origin:origin};
   if(user)headers['oai-authenticated-user-id']=user;
   return worker.fetch(new Request('https://example.org'+path,{method,headers,body:JSON.stringify(data)}),env);
  };

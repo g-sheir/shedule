@@ -1,3 +1,4 @@
+import { family } from './session.mjs'
 import { chromium } from 'playwright'
 import { existsSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -5,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { once } from 'node:events'
 import { developmentServer } from '../server/local.mjs'
-export async function isolatedPage(t, options = {}) {
+export async function isolatedPage(t, { guest = false, ...options } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'bud-ui-'))
   const app = developmentServer(dir)
   app.listen(0, '127.0.0.1')
@@ -23,9 +24,18 @@ export async function isolatedPage(t, options = {}) {
       process.env.CHROMIUM_PATH ||
       (!existsSync(chromium.executablePath()) && existsSync(chrome) ? chrome : undefined),
   })
-  const page = await browser.newPage({ locale: 'zh-CN', ...options })
+  const context = await browser.newContext({ locale: 'zh-CN', ...options })
+  const page = await context.newPage()
   page.setDefaultTimeout(6000)
-  return { page, origin: 'http://127.0.0.1:' + app.address().port }
+  const origin = 'http://127.0.0.1:' + app.address().port
+  if (!guest) {
+    await page.request.post(origin + '/api/auth/register', {
+      headers: { 'X-Bud-Request': '1', Origin: origin },
+      data: family(),
+      failOnStatusCode: true,
+    })
+  }
+  return { page, origin }
 }
 
 export async function choose(page, label, text, action = 'click') {

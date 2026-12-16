@@ -9,7 +9,7 @@ export default defineConfig(async ({ mode }) => ({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: {
     host: '127.0.0.1',
-    port: 3000,
+    port: 5173,
     strictPort: true,
     cors: false,
     fs: {
@@ -19,6 +19,7 @@ export default defineConfig(async ({ mode }) => ({
         '*.{crt,pem}',
         '**/.git/**',
         '**/.diary-data/**',
+        '**/.diary-dev/**',
         '**/.dev.vars*',
         '**/*.sqlite*',
         '**/小芽时光-*.json',

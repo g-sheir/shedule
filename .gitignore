@@ -8,6 +8,7 @@
 .dev.vars.*
 /.openai/
 /.diary-data/
+/.diary-dev/
 小芽时光-*.json
 /.tanstack/
 /.output/

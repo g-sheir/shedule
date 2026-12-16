@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
+import { SessionGate } from '@/features/auth/session'
 import { DiaryApp } from '@/components/diary-app'
 export const Route = createFileRoute('/')({
   validateSearch: z.object({
@@ -22,5 +23,9 @@ export const Route = createFileRoute('/')({
 })
 function Home() {
   const { page = 'home' } = Route.useSearch()
-  return <DiaryApp page={page} />
+  return (
+    <SessionGate>
+      <DiaryApp page={page} />
+    </SessionGate>
+  )
 }

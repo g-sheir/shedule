@@ -142,7 +142,6 @@ export function Navigation() {
     <>
       <aside className="diary-sidebar" data-compact={compact}>
         <Brand />
-        <Sections />
         <Button
           className="sidebar-toggle"
           aria-label={compact ? '展开功能栏' : '收起功能栏'}
@@ -152,6 +151,7 @@ export function Navigation() {
           {compact ? <PanelLeftOpen /> : <PanelLeftClose />}
           <span>收起功能栏</span>
         </Button>
+        <Sections />
         <Family />
       </aside>
       <MobileBar />

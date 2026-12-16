@@ -75,3 +75,25 @@ export const aiUsage = sqliteTable('ai_usage', {
   day: text().notNull(),
   attempts: integer().notNull(),
 })
+
+export const localAccounts = sqliteTable('local_accounts', {
+  username: text().primaryKey().notNull(),
+  owner: text().notNull().unique(),
+  salt: text().notNull(),
+  verifier: text().notNull(),
+})
+export const loginSessions = sqliteTable(
+  'login_sessions',
+  {
+    digest: text().primaryKey().notNull(),
+    owner: text().notNull(),
+    username: text().notNull(),
+    expiresAt: integer('expires_at').notNull(),
+  },
+  (table) => [index('login_sessions_expiry').on(table.expiresAt)],
+)
+export const loginAttempts = sqliteTable('login_attempts', {
+  bucket: text().primaryKey().notNull(),
+  until: integer('until_ms').notNull(),
+  attempts: integer().notNull(),
+})

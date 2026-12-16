@@ -85,7 +85,8 @@
 .sidebar-toggle {
   flex: none;
   font-size: 0.9rem;
-  margin: 6px 15px;
+  margin: 0 15px 8px;
+  background: #f7f6ef;
 }
 .diary-family {
   margin: 8px 15px 18px;

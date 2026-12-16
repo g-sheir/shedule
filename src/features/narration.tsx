@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertDialog } from '@base-ui/react/alert-dialog'
 import { LoaderCircle, Square, Volume2 } from 'lucide-react'
+import { checkSession } from '@/lib/cloud'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -18,6 +19,7 @@ async function synthesize({ book, index }: Page, signal: AbortSignal) {
     body: JSON.stringify({ id: book.id, rev: book.rev, index }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(120_000)]),
   })
+  checkSession(response)
   if (!response.ok || response.headers.get('Content-Type')?.split(';')[0] !== 'audio/wav') {
     const result = await response.json().catch(() => null)
     throw new Error(typeof result?.error === 'string' ? result.error : '语音生成失败，请稍后重试。')

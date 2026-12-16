@@ -1,3 +1,9 @@
+export function checkSession(response) {
+  if (response.status === 401 && typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('bud-session-expired'))
+  }
+}
+
 // Only ephemeral view state lives in this page. Every acknowledged change comes from the API.
 export async function request(path, method = 'GET', data) {
   let response
@@ -14,6 +20,7 @@ export async function request(path, method = 'GET', data) {
   } catch {
     throw new Error('连接失败，请检查网络和登录状态，刷新核对后重试。')
   }
+  if (!path.startsWith('auth/')) checkSession(response)
   let result
   try {
     result = await response.json()
